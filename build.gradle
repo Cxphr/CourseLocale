@@ -1,0 +1,50 @@
+buildscript {
+    repositories {
+        maven { url = 'https://maven.fabricmc.net/' }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+    dependencies { classpath 'net.fabricmc:fabric-loom:1.19.6' }
+}
+apply plugin: 'net.fabricmc.fabric-loom'
+group = 'fr.course'
+version = '0.1.0'
+def baritone = file('libs/baritone-api-fabric-1.20.0.jar')
+if (!baritone.exists() || baritone.bytes.digest('SHA-256') != '49adfc063cfbfd0b6f08e9d814359807baa2d1768c0d39d6c5968268547cbca6') {
+    throw new GradleException('Baritone absent ou incorrect. Exécuter dependances.ps1.')
+}
+dependencies {
+    minecraft 'com.mojang:minecraft:26.3'
+    implementation 'net.fabricmc:fabric-loader:0.20.1'
+    implementation 'net.fabricmc.fabric-api:fabric-api:0.167.0+26.3'
+    implementation files(baritone)
+}
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+}
+loom {
+    runs {
+        client {
+            runDir 'CourseLocale-Lab'
+            vmArg '-Dcourse.profil=labo'
+            vmArg '-Djava.awt.headless=false'
+            vmArg '-Xmx2304m'
+            vmArg '-XX:ActiveProcessorCount=4'
+            if (project.hasProperty('autoCourse')) vmArg '-Dcourse.auto=true'
+            programArgs '--width', '960', '--height', '540'
+        }
+    }
+}
+tasks.register('verification', JavaExec) {
+    dependsOn testClasses
+    systemProperty 'stdout.encoding', 'UTF-8'
+    systemProperty 'stderr.encoding', 'UTF-8'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'fr.course.Verification'
+}
+// Verification est un exécutable autonome avec des assertions explicites, sans JUnit.
+test {
+    dependsOn verification
+    failOnNoDiscoveredTests = false
+}

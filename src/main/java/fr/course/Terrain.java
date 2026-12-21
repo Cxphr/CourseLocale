@@ -1,0 +1,183 @@
+package fr.course;
+
+import baritone.api.pathing.goals.GoalBlock;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.*;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.phys.*;
+import java.util.*;
+import java.util.function.*;
+
+public final class Terrain {
+    private final Minecraft mc;
+    final LocalBaritoneDriver pilote;
+    final Consumer<String> log;
+    final Map<BlockPos,Integer> exclus = new HashMap<>();
+    private BlockPos but, cible;
+    private BlockPos dernierBlocage;
+    private int consecutifs;
+    private Runnable succes, echec;
+    private static BlockPos clic;
+    private int debutClic;
+    int t;
+    Terrain(Minecraft mc, LocalBaritoneDriver pilote, Consumer<String> log) {
+        this.mc=mc; this.pilote=pilote; this.log=log;
+    }
+    public static boolean clicEnCours() { return clic != null; }
+    BlockPos pieds() { return mc.player.blockPosition(); }
+    boolean charge(BlockPos p) { return mc.level.hasChunk(p.getX() >> 4,p.getZ() >> 4); }
+    Block bloc(BlockPos p) { return charge(p) ? mc.level.getBlockState(p).getBlock() : Blocks.BARRIER; }
+    boolean sec(BlockPos p) {
+        return charge(p) && mc.level.getFluidState(p).isEmpty() && bloc(p)!=Blocks.FIRE && bloc(p)!=Blocks.POWDER_SNOW;
+    }
+    boolean libre(BlockPos p) {
+        return sec(p) && mc.level.getBlockState(p).getCollisionShape(mc.level,p).isEmpty();
+    }
+    boolean stable(BlockPos p) {
+        return libre(p) && libre(p.above()) && sec(p.below()) && bloc(p.below()) != Blocks.MAGMA_BLOCK
+                && mc.level.getBlockState(p.below()).isCollisionShapeFullBlock(mc.level,p.below());
+    }
+    double distance(BlockPos p) { return mc.player.position().distanceTo(Vec3.atBottomCenterOf(p)); }
+    BlockHitResult rayon(Vec3 origine,Vec3 point) {
+        return mc.level.clip(new ClipContext(origine,point,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,mc.player));
+    }
+    BlockHitResult vue(Vec3 origine, BlockPos p) {
+        var centre = Vec3.atCenterOf(p);
+        if (!charge(p) || origine.distanceTo(centre) > mc.player.blockInteractionRange()+0.5) return null;
+        for (int i=0;i<7;i++) {
+            var fin = i==0 ? centre : centre.relative(Direction.values()[i-1],0.47);
+            var r = rayon(origine,fin);
+            if (r.getType()==HitResult.Type.BLOCK && r.getBlockPos().equals(p)
+                    && origine.distanceTo(r.getLocation()) < mc.player.blockInteractionRange()-0.05) return r;
+        }
+        return null;
+    }
+    BlockHitResult vue(BlockPos p) { return vue(mc.player.getEyePosition(),p); }
+    void viser(Vec3 v) {
+        Vec3 d = v.subtract(mc.player.getEyePosition());
+        mc.player.setYRot((float)Math.toDegrees(Math.atan2(-d.x,d.z)));
+        mc.player.setXRot((float)-Math.toDegrees(Math.atan2(d.y,d.horizontalDistance())));
+    }
+    boolean permis(Block b) {
+        return b instanceof LeavesBlock || b==Blocks.SNOW || Inventaire.PLANCHES.containsKey(b.asItem()) || b==Blocks.STONE || b==Blocks.IRON_ORE
+                || b==Blocks.DEEPSLATE_IRON_ORE || b==Blocks.DIRT || b==Blocks.GRASS_BLOCK
+                || b==Blocks.GRAVEL || b==Blocks.GRANITE || b==Blocks.ANDESITE || b==Blocks.DIORITE
+                || b==Blocks.SHORT_GRASS || b==Blocks.TALL_GRASS || b==Blocks.CRAFTING_TABLE;
+    }
+    void casser(BlockPos p) {
+        var b = bloc(p);
+        var r = vue(p);
+        if (r==null || !permis(b) || p.equals(pieds().below()) || !sec(p))
+            throw new IllegalStateException("Casse interdite "+p+" "+b);
+        viser(r.getLocation());
+        if (!p.equals(clic)) {
+            relacher();
+            clic=p; debutClic=t;
+            log.accept("Clic gauche "+b+" "+p);
+            mc.gameMode.startDestroyBlock(p,r.getDirection());
+        } else {
+            if (t-debutClic>150) { exclure(p); relacher(); return; }
+            mc.gameMode.continueDestroyBlock(p,r.getDirection());
+        }
+        mc.player.swing(InteractionHand.MAIN_HAND,mc.player.getMainHandItem().getAttackAnimation(),true);
+    }
+    void relacher() {
+        if (clic!=null) {
+            clic=null;
+            if (mc.gameMode!=null && mc.player!=null && mc.level!=null && mc.gameMode.isDestroying())
+                mc.gameMode.stopDestroyBlock();
+        }
+    }
+    void annuler() {
+        but=null; cible=null; succes=null; echec=null;
+        try { pilote.stop(); } finally { relacher(); }
+    }
+    void exclure(BlockPos p) { exclus.put(p.immutable(),t+1800); }
+    boolean ignore(BlockPos p) { return exclus.getOrDefault(p,0)>t; }
+    boolean avance() {
+        if (but == null) return false;
+        pilote.progression(t,distance(but));
+        var r=pilote.tick(t);
+        if (r==LocalBaritoneDriver.Result.RUNNING) return true;
+        log.accept("Trajet "+r+" "+but+" pieds="+pieds());
+        if (r!=LocalBaritoneDriver.Result.ARRIVED) {
+            if (dernierBlocage==null || pieds().distSqr(dernierBlocage)>4) {
+                dernierBlocage=pieds().immutable(); consecutifs=0;
+            }
+            consecutifs++;
+            exclure(but);
+            if (cible!=null) exclure(cible);
+        } else if (dernierBlocage!=null && pieds().distSqr(dernierBlocage)>4) consecutifs=0;
+        Runnable suite=r==LocalBaritoneDriver.Result.ARRIVED ? succes : echec;
+        but=null; cible=null; succes=null; echec=null;
+        if (suite!=null) suite.run();
+        return true;
+    }
+    boolean coince() { return consecutifs>=2; }
+    void recuperation() {
+        if (consecutifs>=4) throw new IllegalStateException("Quatre trajets bloqués dans la même zone");
+    }
+    boolean feuillage(BlockPos p) { return bloc(p) instanceof LeavesBlock || bloc(p)==Blocks.SNOW; }
+    BlockPos palier() {
+        var ici=pieds();
+        return proche(ici,4,3,p->{
+            int chute=ici.getY()-p.getY();
+            if (chute<1 || chute>3 || !stable(p) || ignore(p)) return false;
+            for(int i=2;i<=chute+1;i++) if(!libre(p.above(i))) return false;
+            return true;
+        },p -> distance(p)+(feuillage(p.below())?3:0));
+    }
+    void parcourir(BlockPos but, Exploration carte) {
+        aller(but,null,()->distance(but)<1.1);
+        succes=carte::atteint;
+        echec=carte::obstacle;
+    }
+    void aller(BlockPos p, BlockPos cibleAction, BooleanSupplier arrive) {
+        relacher();
+        if (but!=null || !charge(p) || !pilote.start(new GoalBlock(p),arrive,t,300))
+            throw new IllegalStateException("Trajet refusé");
+        but=p; cible=cibleAction;
+        log.accept("Trajet "+p+" pour "+cibleAction);
+    }
+    boolean approcher(BlockPos p) {
+        if (vue(p)!=null) return true;
+        var q = proche(p,3,3,x -> stable(x) && !x.equals(pieds())
+                && vue(Vec3.atBottomCenterOf(x).add(0,1.62,0),p)!=null,
+                x -> distance(x)+0.7*x.distSqr(p));
+        if (q==null) exclure(p);
+        else aller(q,p,()->distance(p)<5.5 && vue(p)!=null && mc.player.onGround());
+        return false;
+    }
+    BlockPos proche(BlockPos centre,int rayon,int hauteur,Predicate<BlockPos> filtre,ToDoubleFunction<BlockPos> score) {
+        BlockPos choix=null;
+        double cout=Double.POSITIVE_INFINITY;
+        for (BlockPos p:BlockPos.betweenClosed(centre.offset(-rayon,-hauteur,-rayon),centre.offset(rayon,hauteur,rayon))) {
+            if (!charge(p) || !filtre.test(p) || ignore(p)) continue;
+            double d=score.applyAsDouble(p);
+            if (d<cout) { choix=p.immutable(); cout=d; }
+        }
+        return choix;
+    }
+    void utiliser(BlockHitResult r) {
+        relacher();
+        viser(r.getLocation());
+        var resultat=mc.gameMode.useItemOn(mc.player,InteractionHand.MAIN_HAND,r);
+        log.accept("Clic droit "+r.getBlockPos()+" face="+r.getDirection()+" "+resultat);
+    }
+    BlockHitResult support(BlockPos p) {
+        if (!stable(p) || !mc.level.getBlockState(p).isAir()
+                || mc.player.getBoundingBox().intersects(new AABB(p))) return null;
+        var r=rayon(mc.player.getEyePosition(),Vec3.atBottomCenterOf(p).add(0,-0.02,0));
+        if (!r.getBlockPos().equals(p.below()) || r.getDirection()!=Direction.UP
+                || r.getType()!=HitResult.Type.BLOCK || mc.player.getEyePosition().distanceTo(r.getLocation())>4) return null;
+        int sorties=0;
+        for (var d:Direction.Plane.HORIZONTAL) {
+            var q=pieds().relative(d);
+            if (!q.equals(p) && stable(q)) sorties++;
+        }
+        return sorties>0 ? r:null;
+    }
+}
