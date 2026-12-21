@@ -40,6 +40,11 @@ public final class Terrain {
         return libre(p) && libre(p.above()) && sec(p.below()) && bloc(p.below()) != Blocks.MAGMA_BLOCK
                 && mc.level.getBlockState(p.below()).isCollisionShapeFullBlock(mc.level,p.below());
     }
+    boolean surface(BlockPos p) {
+        if (!charge(p) || !stable(p)) return false;
+        int haut=mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,p);
+        return haut<=p.getY()+1;
+    }
     double distance(BlockPos p) { return mc.player.position().distanceTo(Vec3.atBottomCenterOf(p)); }
     BlockHitResult rayon(Vec3 origine,Vec3 point) {
         return mc.level.clip(new ClipContext(origine,point,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,mc.player));
@@ -65,7 +70,7 @@ public final class Terrain {
         return b instanceof LeavesBlock || b==Blocks.SNOW || Inventaire.PLANCHES.containsKey(b.asItem()) || b==Blocks.STONE || b==Blocks.IRON_ORE
                 || b==Blocks.DEEPSLATE_IRON_ORE || b==Blocks.DIRT || b==Blocks.GRASS_BLOCK
                 || b==Blocks.GRAVEL || b==Blocks.GRANITE || b==Blocks.ANDESITE || b==Blocks.DIORITE
-                || b==Blocks.SHORT_GRASS || b==Blocks.TALL_GRASS || b==Blocks.CRAFTING_TABLE;
+                || b==Blocks.SHORT_GRASS || b==Blocks.TALL_GRASS || b==Blocks.CRAFTING_TABLE || b==Blocks.FURNACE;
     }
     void casser(BlockPos p) {
         var b = bloc(p);
@@ -166,6 +171,19 @@ public final class Terrain {
         viser(r.getLocation());
         var resultat=mc.gameMode.useItemOn(mc.player,InteractionHand.MAIN_HAND,r);
         log.accept("Clic droit "+r.getBlockPos()+" face="+r.getDirection()+" "+resultat);
+    }
+    BlockHitResult appui(BlockPos vide) {
+        if (!charge(vide) || !mc.level.getBlockState(vide).isAir() ||
+                mc.player.getBoundingBox().intersects(new AABB(vide))) return null;
+        for (Direction d : Direction.values()) {
+            BlockPos solide=vide.relative(d);
+            if (!sec(solide) || !mc.level.getBlockState(solide).isCollisionShapeFullBlock(mc.level,solide)
+                    || bloc(solide)==Blocks.CHEST || bloc(solide)==Blocks.CRAFTING_TABLE || bloc(solide)==Blocks.FURNACE) continue;
+            var r=rayon(mc.player.getEyePosition(),Vec3.atCenterOf(vide).relative(d,0.51));
+            if (r.getType()==HitResult.Type.BLOCK && r.getBlockPos().equals(solide) &&
+                    r.getDirection()==d.getOpposite() && mc.player.getEyePosition().distanceTo(r.getLocation())<4.4) return r;
+        }
+        return null;
     }
     BlockHitResult support(BlockPos p) {
         if (!stable(p) || !mc.level.getBlockState(p).isAir()

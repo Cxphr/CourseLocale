@@ -1,0 +1,44 @@
+param([Parameter(Mandatory=$true)][string]$Dossier)
+$ErrorActionPreference = 'Stop'
+$source = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+if (Test-Path -LiteralPath $Dossier) {throw 'Le dossier de test doit être neuf'}
+$dest = (New-Item -ItemType Directory -Path $Dossier).FullName
+foreach($f in @('src','gradle','gradlew.bat','gradle.properties','settings.gradle','build.gradle','libs')) {
+    Copy-Item -LiteralPath (Join-Path $source $f) -Destination $dest -Recurse
+}
+$code = Join-Path $dest 'src\main\java\fr\course'
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'PortailTest.java') -Destination $code
+function EditerCopie([string]$rel,[string]$mot,[string]$remplacement) {
+    $p=Join-Path $dest $rel
+    $texte=[IO.File]::ReadAllText($p)
+    if (!$texte.Contains($mot)) { throw "Source incompatible $rel" }
+    [IO.File]::WriteAllText($p,$texte.Replace($mot,$remplacement),[Text.UTF8Encoding]::new($false))
+}
+$classe='src\main\java\fr\course\Course.java'
+$survie='src\main\java\fr\course\Survie.java'
+EditerCopie 'build.gradle' 'CourseLocale-Lab' 'Fixture-Portail'
+EditerCopie 'build.gradle' 'course.profil=labo' 'course.profil=fixture-portail'
+EditerCopie $classe 'CourseLocale-Lab' 'Fixture-Portail'
+EditerCopie $classe '"labo"' '"fixture-portail"'
+EditerCopie $classe '"Course-"' '"FIXTURE-"'
+EditerCopie $classe 'Création ' 'HORS SCORE - Création '
+EditerCopie $survie 'private int entreePortail;' 'private int entreePortail; private java.util.concurrent.CompletableFuture<Void> preparation;'
+EditerCopie $survie 'terrain.t=++t;' @'
+        terrain.t=++t;
+        if (t==1) {
+            log.accept("FIXTURE HORS SCORE : 9 obsidiennes, coffre, briquet fourni");
+            preparation=PortailTest.preparer(mc); return null;
+        }
+        if (!fondu) {
+            if (t>300) return "Fixture non prête";
+            if (t<40 || !preparation.isDone()) return null;
+            preparation.join();
+            if (inv.n(FLINT_AND_STEEL)==0) return null;
+            fondu=true; surface=true;
+        }
+'@
+$profil=New-Item -ItemType Directory -Path (Join-Path $dest 'Fixture-Portail')
+@('onboardAccessibility:false','pauseOnLostFocus:false','renderDistance:5','simulationDistance:5','maxFps:40','tutorialStep:none','soundCategory_master:0.0') | Set-Content -Encoding ascii (Join-Path $profil.FullName 'options.txt')
+Push-Location $dest
+try { & .\gradlew.bat --offline runClient -PautoCourse; if ($LASTEXITCODE) {throw 'Échec du client de test'} }
+finally { Pop-Location }

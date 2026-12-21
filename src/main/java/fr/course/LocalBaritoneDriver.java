@@ -44,8 +44,16 @@ public final class LocalBaritoneDriver {
         s.allowParkourPlace.value = false;
         s.allowWaterBucketFall.value = false;
         s.allowDownward.value = false;
+        s.maxFallHeightNoWater.value = 3;
+        s.allowSprint.value = true;
+        s.allowOvershootDiagonalDescend.value = false;
         s.renderPath.value = false;
         s.renderGoal.value = false;
+    }
+    static void marcheSurface() {
+        var s=BaritoneAPI.getSettings();
+        s.maxFallHeightNoWater.value=1;
+        s.allowSprint.value=false;
     }
     static boolean protege() {
         var s = BaritoneAPI.getSettings();

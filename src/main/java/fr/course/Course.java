@@ -119,7 +119,7 @@ public final class Course implements ClientModInitializer {
                     bail = new Bail(e,System.nanoTime());
                     if (!valide()) { fin(motif()); return; }
                     log("Bail accordé, inventaire vide, allowBreak=false allowPlace=false exceptions=[]");
-                    bot = new Survie(mc,new LocalBaritoneDriver(this::valide),this::log);
+                    bot = new Survie(mc,new LocalBaritoneDriver(this::valide),this::log,bail);
                 } else if (tick % 100 == 0) log("Chargement " + mc.gui.screen());
             } else if (!valide()) fin(motif());
             else if (!mc.isPaused()) {

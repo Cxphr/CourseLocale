@@ -24,13 +24,20 @@ final class Survie {
     private BlockPos etabli, four, pose, mine, base;
     private Item aPoser;
     private Block ancien;
-    private boolean repli, repas, entree, combustible, extrait;
+    private boolean repli, repas, entree, combustible, extrait, fondu, surface;
+    private BlockPos gravier, origine;
+    private int recyclages;
+    private final Ruines ruines;
+    private final Bail bail;
+    private int entreePortail;
     private int faim;
     String phase="DÉPART";
-    Survie(Minecraft mc, LocalBaritoneDriver driver, Consumer<String> log) {
+    Survie(Minecraft mc, LocalBaritoneDriver driver, Consumer<String> log, Bail bail) {
         this.mc=mc; this.log=log;
+        this.bail=bail;
         terrain=new Terrain(mc,driver,log);
         inv=new Inventaire(mc,log);
+        ruines=new Ruines(terrain,inv,log);
     }
     void stop() {
         terrain.annuler();
@@ -42,6 +49,7 @@ final class Survie {
     private void phase(String nom) {
         if (phase.equals(nom)) return;
         phase=nom; debutPhase=t;
+        if (nom.equals("PORTAIL")) LocalBaritoneDriver.marcheSurface();
         log.accept(nom+" "+instantane());
     }
     private String instantane() {
@@ -93,9 +101,20 @@ final class Survie {
     }
     String tick() {
         terrain.t=++t;
-        if (phase.equals("BOIS")) carte.observer(mc.player.getX(),mc.player.getZ());
+        if (mc.level.dimension()==net.minecraft.world.level.Level.NETHER) {
+            terrain.annuler();
+            if (entreePortail==0) return "Nether inattendu";
+            if (mc.gui.screen()!=null || !mc.player.onGround()) {
+                if (t-entreePortail>500) return "Arrivée au Nether non stabilisée";
+                return null;
+            }
+            phase("NETHER");
+            log.accept("Point de retour du Nether "+terrain.pieds());
+            return "Nether atteint, exploration non validée";
+        }
+        if (phase.equals("BOIS") || phase.equals("PORTAIL")) carte.observer(mc.player.getX(),mc.player.getZ());
         if (t%100==0) log.accept(phase+" "+instantane()+" action="+mine);
-        if (t>12000 || t-debutPhase>3400) return "Budget dépassé en "+phase;
+        if (t>18000 || t-debutPhase>(phase.equals("PORTAIL")?6400:3800)) return "Budget dépassé en "+phase;
         if (mc.player.isInLava() || mc.player.getHealth()<6) return "Danger critique";
         if (securite() || t<reprise) return null;
         if (inv.enCours()) { inv.verifier(); return null; }
@@ -103,7 +122,9 @@ final class Survie {
         if (pose!=null) {
             if (terrain.bloc(pose).asItem()==aPoser) {
                 log.accept("Pose confirmée "+aPoser+" "+pose);
-                if (aPoser==CRAFTING_TABLE) etabli=pose; else four=pose;
+                if (aPoser==CRAFTING_TABLE) { etabli=pose; origine=terrain.pieds().immutable(); }
+                else if (aPoser==GRAVEL) gravier=pose;
+                else four=pose;
             } else terrain.exclure(pose);
             pose=null; return null;
         }
@@ -121,11 +142,35 @@ final class Survie {
         if (t<attenteDrop || (prochaine==null && ramasser())) return null;
         if (terrain.coince()) terrain.recuperation();
         if (!mc.level.isBrightOutside() && !phase.equals("FER")) return "Nuit sans abri confirmé";
-        if (inv.n(IRON_INGOT)>0) {
+        if (inv.n(IRON_INGOT)>0 && !fondu) {
             if (!(extrait && entree && combustible)) return "Fer sans preuve complète";
             log.accept("FER FONDU "+instantane());
-            inv.fermer();
-            return "Fer naturel récupéré, suite non validée";
+            fondu=true; prochaine=null; base=terrain.pieds().immutable();
+            inv.fermer(); reprise=t+6;
+            return null;
+        }
+        if (fondu) {
+            if (inv.n(FLINT_AND_STEEL)==0) {
+                phase("BRIQUET");
+                briquet();
+            } else {
+                phase("PORTAIL");
+                if (!surface) retourSurface();
+                else if (ruines.actif()) {
+                    if (entreePortail==0) {
+                        entreePortail=t;
+                        log.accept("Portail actif confirmé "+ruines.passage());
+                        bail.attendre("minecraft:the_nether");
+                    }
+                    if (t-entreePortail>300) return "Transition du portail expirée";
+                    if (terrain.bloc(terrain.pieds())!=Blocks.NETHER_PORTAL) {
+                        if (terrain.ignore(ruines.passage())) return "Portail actif hors de portée";
+                        terrain.aller(ruines.passage(),null,()->terrain.bloc(terrain.pieds())==Blocks.NETHER_PORTAL);
+                    }
+                } else if (entreePortail!=0) return "Portail interrompu";
+                else if (!ruines.tick()) explorer(null);
+            }
+            return null;
         }
         if (inv.n(RAW_IRON)>0 && !extrait) { extrait=true; log.accept("Fer brut ramassé "+instantane()); }
         if (inv.menu() instanceof FurnaceMenu f) { fondre(f); return null; }
@@ -169,7 +214,7 @@ final class Survie {
             if (!(e instanceof ItemEntity obj) || !e.isAlive() || e.distanceTo(mc.player)>8) continue;
             Item i=obj.getItem().getItem();
             if (!(Inventaire.PLANCHES.containsKey(i) || i==COBBLESTONE || i==RAW_IRON || i==CRAFTING_TABLE
-                    || i==APPLE || i==FURNACE)) continue;
+                    || i==APPLE || i==FURNACE || i==FLINT || i==GRAVEL && fondu)) continue;
             BlockPos p=e.blockPosition();
             if (terrain.ignore(p) || !terrain.sec(p) || terrain.distance(p)>5) continue;
             if (i==COBBLESTONE && (inv.n(COBBLESTONE)>=11 || inv.n(STONE_PICKAXE)>0)) continue;
@@ -217,7 +262,8 @@ final class Survie {
         var but=danger==null ? mc.player.position().add(24*Math.cos(angle),0,24*Math.sin(angle))
                 :mc.player.position().add(mc.player.position().subtract(danger).normalize().scale(15));
         var p=terrain.proche(BlockPos.containing(but),8,9,
-                q->terrain.stable(q) && (danger!=null || carte.distance(q.getX(),q.getZ())>=12),
+                q->(danger==null && phase.equals("PORTAIL") ? terrain.surface(q) : terrain.stable(q))
+                        && (danger!=null || carte.distance(q.getX(),q.getZ())>=12),
                 q->Vec3.atBottomCenterOf(q).distanceTo(but));
         if (p==null) { if (danger==null) carte.obstacle(); reprise=t+10; }
         else if (danger!=null) terrain.aller(p,null,()->terrain.distance(p)<1.1);
@@ -227,7 +273,15 @@ final class Survie {
         if (!inv.fermer() || !inv.main(type)) return;
         var p=terrain.proche(terrain.pieds(),3,1,x->terrain.support(x)!=null,
                 x->Math.abs(terrain.distance(x)-2.1)+Math.abs(x.getY()-terrain.pieds().getY()));
-        if (p==null) { explorer(null); return; }
+        if (p==null) {
+            if (type==GRAVEL) {
+                var q=terrain.proche(terrain.pieds(),3,1,x->terrain.stable(x) && terrain.appui(x)!=null && terrain.distance(x)<2.4,
+                        terrain::distance);
+                if (q==null) throw new IllegalStateException("Pas de sol pour le gravier");
+                pose=q; aPoser=type; terrain.utiliser(terrain.appui(q)); reprise=t+7; return;
+            }
+            explorer(null); return;
+        }
         pose=p; aPoser=type;
         terrain.utiliser(terrain.support(p)); reprise=t+9;
     }
@@ -250,6 +304,47 @@ final class Survie {
     private boolean minerai(BlockPos p) {
         var b=terrain.bloc(p);
         return b==Blocks.IRON_ORE || b==Blocks.DEEPSLATE_IRON_ORE;
+    }
+    private void retourSurface() {
+        if (terrain.distance(origine)<2.2) {
+            surface=true;
+            log.accept("Retour à la surface "+terrain.pieds());
+            return;
+        }
+        if (terrain.ignore(origine)) throw new IllegalStateException("Sortie de la galerie inaccessible");
+        terrain.aller(origine,null,()->terrain.distance(origine)<1.3 && mc.player.onGround());
+    }
+    private void briquet() {
+        if (!inv.fermer()) return;
+        if (four!=null) {
+            if (terrain.bloc(four)==Blocks.FURNACE) {
+                if (inv.main(STONE_PICKAXE)) couper(four);
+                return;
+            }
+            four=null;
+        }
+        if (inv.n(FLINT)>0) {
+            log.accept("Silex récupéré "+instantane());
+            inv.fabriquer(FLINT_AND_STEEL,IRON_INGOT,FLINT);
+            return;
+        }
+        if (gravier!=null && terrain.bloc(gravier)==Blocks.GRAVEL) {
+            if (terrain.ignore(gravier)) throw new IllegalStateException("Gravier inaccessible");
+            couper(gravier); return;
+        }
+        gravier=null;
+        if (inv.n(GRAVEL)>0) {
+            if (recyclages>50) throw new IllegalStateException("Silex absent après 50 essais");
+            poser(GRAVEL); if (pose!=null) recyclages++;
+            return;
+        }
+        if (prochaine==null) {
+            var cible=terrain.proche(terrain.pieds(),4,3,q->terrain.bloc(q)==Blocks.GRAVEL && !sols.contains(q)
+                    && !q.equals(terrain.pieds().below()) && sansEau(q) && terrain.vue(q)!=null
+                    && q.getY()>=terrain.pieds().getY() && terrain.distance(q)<2.75,terrain::distance);
+            if (cible!=null) { gravier=cible; couper(cible); return; }
+        }
+        if (inv.main(STONE_PICKAXE)) galerie(true);
     }
     private void pierre(boolean fer) {
         if (prochaine==null && fer && base!=null && !terrain.pieds().equals(base)) {
@@ -296,7 +391,7 @@ final class Survie {
         if (prochaine==null) {
             if (marches>=52) throw new IllegalStateException("Limite de la galerie atteinte");
             base=ici;
-            var piste=fer ? terrain.proche(ici,14,14,q->minerai(q) && !sols.contains(q)
+            var piste=fer ? terrain.proche(ici,14,14,q->(fondu?terrain.bloc(q)==Blocks.GRAVEL:minerai(q)) && !sols.contains(q)
                     && q.getY()<=ici.getY()+2 && sansEau(q),terrain::distance) : null;
             boolean descente=fer ? piste==null || piste.getY()<ici.getY() : inv.n(COBBLESTONE)==0;
             double min=Double.POSITIVE_INFINITY;
@@ -306,6 +401,7 @@ final class Survie {
                 if (!possible(q,1+bas,fer)) continue;
                 double cout=(bas==(descente?1:0)?0:4)+(sens==null || d==sens?0:1);
                 if (piste!=null) cout+=q.distSqr(piste);
+                if (fondu && piste!=null && q.distSqr(piste)<5 && q.getY()<piste.getY()-1) cout+=10;
                 if (!fer && terrain.bloc(q)==Blocks.STONE) cout-=3;
                 if (cout<min) { min=cout; prochaine=q; meilleur=d; }
             }

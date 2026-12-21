@@ -29,6 +29,10 @@ public final class Verification {
         public double heuristic(int x,int y,int z) { return 1; }
     };
     public static void main(String[] args) {
+        var cadre=new Cadre(2,3);
+        test("cadre minimal, dix blocs sans les coins",new java.util.HashSet<>(cadre.bord()).size()==10);
+        test("six cases à activer",cadre.centre().size()==6 && java.util.Collections.disjoint(cadre.bord(),cadre.centre()));
+        test("grand cadre",new Cadre(4,5).bord().size()==18);
         Exploration carte=new Exploration();
         double x=-4,z=8;
         for(int i=0;i<10;i++) {

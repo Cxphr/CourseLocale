@@ -19,7 +19,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\dependances.ps1
 .\gradlew.bat runClient
 ```
 
-Le JAR est généré sous `build/libs/CourseLocale-0.1.0.jar`. Le build exécute également `verification`. Pour l'essai automatique, `./gradlew.bat runClient -PautoCourse` déclenche le bouton au menu principal puis ferme le client après la fin de l'essai. La capture vidéo est externe et ne fait pas partie du mod.
+Le JAR est généré sous `build/libs/CourseLocale-0.2.0.jar`. Le build exécute également `verification`. Pour l'essai automatique, `./gradlew.bat runClient -PautoCourse` déclenche le bouton au menu principal puis ferme le client après la fin de l'essai. La capture vidéo est externe et ne fait pas partie du mod.
 
 | Composant | Version |
 | --- | --- |
@@ -34,4 +34,6 @@ Le script vérifie l'empreinte SHA-256 du JAR de Baritone et le build la vérifi
 
 ## Limites
 
-Le projet est expérimental. Le périmètre de cette version s'arrête à la récupération du premier lingot. Les tests unitaires utilisent un moteur de navigation simulé. Ils ne prouvent aucune progression en jeu. Voir le bilan des essais fourni avec le dépôt. Le mod n'emploie ni API OpenAI ni clé ni LLM en jeu.
+Le tag `v0.1.0` correspond au premier lingot confirmé. La version 0.2.0 ajoute la recherche du gravier, le recyclage du gravier jusqu'au silex, le briquet, l'inspection des ruines accessibles, la récupération d'obsidienne dans un coffre et une tentative de compléter un cadre simple. Elle ne sait pas encore couler un portail à partir de lave. Elle peut s'arrêter devant des murs, dans l'eau, en cas de danger, à la nuit tombée ou lorsque le temps d'une phase est écoulé. Si elle entre dans le Nether, elle journalise la position de retour puis s'arrête. La progression au-delà reste à développer.
+
+Les tests unitaires utilisent un moteur de navigation simulé. Ils ne prouvent aucune progression en jeu. Voir le [bilan des essais](ESSAIS.md). Le mod n'emploie ni API OpenAI ni clé ni LLM en jeu.
