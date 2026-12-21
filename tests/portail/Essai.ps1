@@ -18,15 +18,18 @@ $classe='src\main\java\fr\course\Course.java'
 $survie='src\main\java\fr\course\Survie.java'
 EditerCopie 'build.gradle' 'CourseLocale-Lab' 'Fixture-Portail'
 EditerCopie 'build.gradle' 'course.profil=labo' 'course.profil=fixture-portail'
+EditerCopie 'build.gradle' "vmArg '-XX:ActiveProcessorCount=4'" "vmArgs '-XX:ActiveProcessorCount=3', '-XX:TieredStopAtLevel=2'"
+EditerCopie $classe 'renderDistance().set(7)' 'renderDistance().set(5)'
 EditerCopie $classe 'CourseLocale-Lab' 'Fixture-Portail'
 EditerCopie $classe '"labo"' '"fixture-portail"'
 EditerCopie $classe '"Course-"' '"FIXTURE-"'
 EditerCopie $classe 'Création ' 'HORS SCORE - Création '
 EditerCopie $survie 'private int entreePortail;' 'private int entreePortail; private java.util.concurrent.CompletableFuture<Void> preparation;'
+EditerCopie $survie 'if (expedition!=null) return suite();' 'if (expedition!=null) return "Nether atteint (test hors score)";'
 EditerCopie $survie 'terrain.t=++t;' @'
         terrain.t=++t;
         if (t==1) {
-            log.accept("FIXTURE HORS SCORE : 9 obsidiennes, coffre, briquet fourni");
+            log.accept("FIXTURE HORS SCORE - Bassins, 2 seaux vides, pierre, pioche, briquet. Zéro obsidienne.");
             preparation=PortailTest.preparer(mc); return null;
         }
         if (!fondu) {

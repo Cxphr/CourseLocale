@@ -69,6 +69,9 @@ public final class Terrain {
     boolean permis(Block b) {
         return b instanceof LeavesBlock || b==Blocks.SNOW || Inventaire.PLANCHES.containsKey(b.asItem()) || b==Blocks.STONE || b==Blocks.IRON_ORE
                 || b==Blocks.DEEPSLATE_IRON_ORE || b==Blocks.DIRT || b==Blocks.GRASS_BLOCK
+                || b==Blocks.COBBLESTONE || b==Blocks.DEEPSLATE || b==Blocks.TUFF || b==Blocks.NETHERRACK
+                || b==Blocks.COBBLED_DEEPSLATE || b==Blocks.LEAF_LITTER
+                || b==Blocks.STONE_BRICKS || b==Blocks.MOSSY_STONE_BRICKS || b==Blocks.CRACKED_STONE_BRICKS || b==Blocks.END_STONE
                 || b==Blocks.GRAVEL || b==Blocks.GRANITE || b==Blocks.ANDESITE || b==Blocks.DIORITE
                 || b==Blocks.SHORT_GRASS || b==Blocks.TALL_GRASS || b==Blocks.CRAFTING_TABLE || b==Blocks.FURNACE;
     }
@@ -101,6 +104,9 @@ public final class Terrain {
         try { pilote.stop(); } finally { relacher(); }
     }
     void exclure(BlockPos p) { exclus.put(p.immutable(),t+1800); }
+    void nouvelleDimension() {
+        annuler(); exclus.clear(); dernierBlocage=null; consecutifs=0;
+    }
     boolean ignore(BlockPos p) { return exclus.getOrDefault(p,0)>t; }
     boolean avance() {
         if (but == null) return false;
@@ -171,6 +177,32 @@ public final class Terrain {
         viser(r.getLocation());
         var resultat=mc.gameMode.useItemOn(mc.player,InteractionHand.MAIN_HAND,r);
         log.accept("Clic droit "+r.getBlockPos()+" face="+r.getDirection()+" "+resultat);
+    }
+    Vec3 oeil() { return mc.player.getEyePosition(); }
+    boolean source(BlockPos p, Block liquide) {
+        return bloc(p)==liquide && mc.level.getFluidState(p).isSource();
+    }
+    BlockHitResult viserSource(Vec3 oeil,BlockPos p) {
+        if (!charge(p) || oeil.distanceTo(Vec3.atCenterOf(p))>4.5) return null;
+        var r=mc.level.clip(new ClipContext(oeil,Vec3.atCenterOf(p),ClipContext.Block.OUTLINE,
+                ClipContext.Fluid.SOURCE_ONLY,mc.player));
+        return r.getType()==HitResult.Type.BLOCK && r.getBlockPos().equals(p) ? r:null;
+    }
+    // BucketItem effectue un nouveau lancer de rayon côté serveur. Refaire le
+    // même contrôle avec la rotation réellement appliquée juste avant le clic.
+    boolean seau(BlockHitResult r, boolean puiser) {
+        if (r==null) return false;
+        relacher();
+        viser(r.getLocation());
+        var fin=oeil().add(mc.player.getViewVector(1f).scale(mc.player.blockInteractionRange()));
+        var reel=mc.level.clip(new ClipContext(oeil(),fin,ClipContext.Block.OUTLINE,
+                puiser?ClipContext.Fluid.SOURCE_ONLY:ClipContext.Fluid.NONE,mc.player));
+        if (reel.getType()!=HitResult.Type.BLOCK || !r.getBlockPos().equals(reel.getBlockPos())
+                || (!puiser && r.getDirection()!=reel.getDirection())) return false;
+        var tenu=mc.player.getMainHandItem().getItem();
+        var resultat=mc.gameMode.useItem(mc.player,InteractionHand.MAIN_HAND);
+        log.accept("Seau "+tenu+" sur "+r.getBlockPos()+" face="+r.getDirection()+" "+resultat);
+        return true;
     }
     BlockHitResult appui(BlockPos vide) {
         if (!charge(vide) || !mc.level.getBlockState(vide).isAir() ||

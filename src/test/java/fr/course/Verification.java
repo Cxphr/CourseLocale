@@ -29,10 +29,24 @@ public final class Verification {
         public double heuristic(int x,int y,int z) { return 1; }
     };
     public static void main(String[] args) {
+        var premier=new Relevement(0,0,10,0);
+        var piste=premier.croiser(new Relevement(0,100,10,-1)).orElseThrow();
+        test("intersection des yeux à 1000 blocs",Math.abs(piste.x()-1000)<0.001 && piste.z()==0);
+        test("lancers trop proches",premier.croiser(new Relevement(0,3,1,-1)).isEmpty());
+        test("lancers parallèles",premier.croiser(new Relevement(0,100,1,0)).isEmpty());
+        test("intersection derrière le joueur",premier.croiser(new Relevement(0,100,10,1)).isEmpty());
         var cadre=new Cadre(2,3);
         test("cadre minimal, dix blocs sans les coins",new java.util.HashSet<>(cadre.bord()).size()==10);
         test("six cases à activer",cadre.centre().size()==6 && java.util.Collections.disjoint(cadre.bord(),cadre.centre()));
         test("grand cadre",new Cadre(4,5).bord().size()==18);
+        var formes = new java.util.HashSet<Cadre.Case>();
+        for (var e:Fonderie.FORME) {
+            if (Math.abs(e.x()-e.eau())!=1 || e.eau()<0 || e.eau()>3 ||
+                    formes.contains(new Cadre.Case(e.eau(),e.y()))) throw new AssertionError("Eau inaccessible "+e);
+            if (!formes.add(new Cadre.Case(e.x(),e.y()))) throw new AssertionError("Double coulée");
+        }
+        test("dix coulées avec eau contiguë et disponible",formes.size()==10);
+        test("moule identique au cadre minimal",formes.equals(new java.util.HashSet<>(cadre.bord())));
         Exploration carte=new Exploration();
         double x=-4,z=8;
         for(int i=0;i<10;i++) {
@@ -66,6 +80,11 @@ public final class Verification {
         b=new Bail(e,0); b.attendre("nether");
         test("transition annoncée",b.verifier(nether,1)==null);
         test("retour non annoncé",b.verifier(e,2)!=null);
+        b=new Bail(e,0); b.attendre("nether"); b.verifier(nether,1); b.attendre("surface");
+        test("retour annoncé",b.verifier(e,2)==null);
+        b.attendre("end");
+        test("End annoncé",b.verifier(etat(true,false,true,"A",new Object(),"end"),3)==null);
+        test("autorisation consommée",b.verifier(e,4)!=null);
         Faux f=new Faux();
         boolean[] autorise={true},arrive={false};
         var d=new LocalBaritoneDriver(()->autorise[0],f);

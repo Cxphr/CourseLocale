@@ -19,7 +19,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\dependances.ps1
 .\gradlew.bat runClient
 ```
 
-Le JAR est généré sous `build/libs/CourseLocale-0.2.0.jar`. Le build exécute également `verification`. Pour l'essai automatique, `./gradlew.bat runClient -PautoCourse` déclenche le bouton au menu principal puis ferme le client après la fin de l'essai. La capture vidéo est externe et ne fait pas partie du mod.
+Le JAR est généré sous `build/libs/CourseLocale-0.3.0.jar`. Le build exécute également `verification`. Pour l'essai automatique, `.\gradlew.bat runClient -PautoCourse` déclenche le bouton au menu principal puis ferme le client après la fin de l'essai. La capture vidéo est externe au mod.
 
 | Composant | Version |
 | --- | --- |
@@ -32,8 +32,16 @@ Le JAR est généré sous `build/libs/CourseLocale-0.2.0.jar`. Le build exécute
 
 Le script vérifie l'empreinte SHA-256 du JAR de Baritone et le build la vérifie à nouveau. Baritone reste une dépendance séparée sous licence LGPL-3.0. Le JAR de CourseLocale contient le panneau Swing. Il est lancé avec javaw.exe et communique sur les flux privés du processus, sans service réseau. Pour un profil Fabric dédié hors Gradle, le dossier de jeu doit s'appeler exactement `CourseLocale-Lab`, avec l'argument JVM `-Dcourse.profil=labo` et les trois mods CourseLocale, Fabric API et Baritone indiqués ci-dessus.
 
+## Stratégie 0.3.0
+
+Le bot vise sept lingots, un silex, un briquet et deux seaux. L'un sert à conserver l'eau, l'autre aux dix prélèvements de lave. La recherche de ruines a été retirée. Le bot inspecte les sources dans les chunks déjà chargés, puis cherche une rive plane de 4 × 6 cases. Il lui faut 26 blocs pour le mur et les marches temporaires.
+
+Pour chaque coulée, il choisit un point de vue qui laissera l'eau accessible après solidification. Il dépose l'eau, verse la lave sur une case adjacente et reprend l'eau. Le compteur avance après observation de l'obsidienne, du seau d'eau et de la consommation de lave. Le briquet sert lorsque les dix positions sont remplies. Le bot attend les six blocs violets puis la dimension Nether et un point de retour.
+
 ## Limites
 
-Le tag `v0.1.0` correspond au premier lingot confirmé. La version 0.2.0 ajoute la recherche du gravier, le recyclage du gravier jusqu'au silex, le briquet, l'inspection des ruines accessibles, la récupération d'obsidienne dans un coffre et une tentative de compléter un cadre simple. Elle ne sait pas encore couler un portail à partir de lave. Elle peut s'arrêter devant des murs, dans l'eau, en cas de danger, à la nuit tombée ou lorsque le temps d'une phase est écoulé. Si elle entre dans le Nether, elle journalise la position de retour puis s'arrête. La progression au-delà reste à développer.
+Une impasse, la faim, une menace persistante, l'usure de la pioche ou l'absence de rive exploitable peuvent interrompre la course. Le bot ne sait pas rendre praticables tous les reliefs. Les trajets de Baritone restent sans casse ni placement implicites.
+
+La suite expérimentale cherche des indices de forteresse, chasse les Blazes, prévoit le retour, les perles, les yeux et un arc. Deux vols distincts donnent une piste qui doit être vérifiée en découvrant les douze cadres orientés. Les tentatives de traversée dans l'End, de tir sur les cristaux et de combat du dragon restent à valider. Le contrôle de mort exige d'avoir observé le même dragon vivant, puis à zéro point de vie pendant son animation de mort. Seule une vidéo continue concordant avec le journal permet de valider la course complète.
 
 Les tests unitaires utilisent un moteur de navigation simulé. Ils ne prouvent aucune progression en jeu. Voir le [bilan des essais](ESSAIS.md). Le mod n'emploie ni API OpenAI ni clé ni LLM en jeu.

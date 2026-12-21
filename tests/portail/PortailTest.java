@@ -4,7 +4,6 @@ import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.*;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import static net.minecraft.world.level.block.Blocks.*;
 
 // Ce fichier n'est jamais compilé dans le mod de survie. Un projet jetable est créé
@@ -23,16 +22,14 @@ final class PortailTest {
             if (joueur==null || !joueur.getInventory().isEmpty()) throw new IllegalStateException("Départ de test invalide");
             var niveau=serveur.overworld();
             var centre=joueur.blockPosition().immutable();
-            for(int x=-5;x<=5;x++) for(int z=-6;z<=4;z++) for(int y=-1;y<=5;y++)
+            for(int x=-10;x<=10;x++) for(int z=-12;z<=10;z++) for(int y=-2;y<=6;y++)
                 niveau.setBlock(centre.offset(x,y,z),(y<0?STONE:AIR).defaultBlockState(),3,512);
-            var base=centre.offset(-1,-1,-3);
-            for (var c:new Cadre(2,3).bord()) {
-                if (c.x()==3 && c.y()==2) continue;
-                niveau.setBlock(base.offset(c.x(),c.y(),0),OBSIDIAN.defaultBlockState(),3,512);
-            }
-            BlockPos coffre=centre.offset(-2,0,-1);
-            niveau.setBlock(coffre,CHEST.defaultBlockState(),3,512);
-            ((ChestBlockEntity)niveau.getBlockEntity(coffre)).setItem(0,new ItemStack(Items.OBSIDIAN,1));
+            for(int x=-3;x<=3;x++) for(int z=-7;z<=-5;z++)
+                niveau.setBlock(centre.offset(x,-1,z),LAVA.defaultBlockState(),3,512);
+            niveau.setBlock(centre.offset(-2,-1,1),WATER.defaultBlockState(),3,512);
+            joueur.addItem(new ItemStack(Items.BUCKET,2));
+            joueur.addItem(new ItemStack(Items.COBBLESTONE,40));
+            joueur.addItem(new ItemStack(Items.STONE_PICKAXE));
             joueur.addItem(new ItemStack(Items.FLINT_AND_STEEL));
         },serveur);
     }

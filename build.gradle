@@ -8,7 +8,7 @@ buildscript {
 }
 apply plugin: 'net.fabricmc.fabric-loom'
 group = 'fr.course'
-version = '0.2.0'
+version = '0.3.0'
 def baritone = file('libs/baritone-api-fabric-1.20.0.jar')
 if (!baritone.exists() || baritone.bytes.digest('SHA-256') != '49adfc063cfbfd0b6f08e9d814359807baa2d1768c0d39d6c5968268547cbca6') {
     throw new GradleException('Baritone absent ou incorrect. Exécuter dependances.ps1.')

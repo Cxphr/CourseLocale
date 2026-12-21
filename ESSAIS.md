@@ -1,6 +1,22 @@
 # État des essais de CourseLocale
 
-## Version 0.2.0
+## Version 0.3.0
+
+**Départ naturel 01** — `Course-bc8825b7-afa1-421d-bf0e-1598a75f3d60`. Le fichier `01-sept-lingots.log` confirme l'inventaire vide au tick 411, l'établi au tick 1016, les deux pioches aux ticks 1046 et 2045 et sept fers bruts au tick 4250. Le four reçoit les sept minerais au tick 4473. Le combustible est accepté au tick 4498. Les sept lingots apparaissent dans le sac au tick 5881 et dans la barre rapide à 06:34 sur `01-sept-lingots.mp4`. Le bot s'arrête au tick 6084 en cherchant du gravier dans une impasse. Une correction ultérieure prévoit un retour à une bifurcation déjà visitée.
+
+**Départ naturel 02** — `Course-d1f22927-f149-4f41-879e-1fde017ca971`. Le premier trajet bloqué est suivi d'un changement de destination puis de la récolte d'un chêne. Sept fers bruts sont confirmés au tick 6758 et sept lingots au tick 8215. Au tick 8577, la pioche en pierre a disparu et la pioche en bois reste inutilisée. Le délai du briquet expire au tick 12422. Voir `02-usure-pioche.log` et `02-usure-pioche.mp4`. Ce cas a motivé la fabrication d'une seconde pioche en pierre, le ramassage anticipé du gravier, le recours à la pioche en bois et une détection d'immobilité.
+
+**Coulée sur terrain préparé, hors score** — `FIXTURE-ee198a63-4096-4d6e-ae22-e35075a64ae2`. Le test fournit deux seaux vides, une pioche, un briquet, 40 blocs de roche, une rive plane et les deux liquides. Aucune obsidienne n'est fournie. Le bot monte le mur et les marches, reprend les marches et coule les dix blocs. Les fichiers `HORS-SCORE-coulee.log` et `HORS-SCORE-coulee.mp4` montrent le dixième bloc au tick 2195, le portail actif au tick 2202 et l'entrée dans le portail au tick 2215. Le serveur a enregistré « We Need to Go Deeper ». Le délai a expiré au tick 2503, avant confirmation de la dimension côté client. Le délai de passage est ensuite passé de 300 à 1200 ticks.
+
+Le test isolé se lance depuis le dépôt avec le JDK, les dépendances et les ressources du client déjà en cache.
+
+```powershell
+.\tests\portail\Essai.ps1 -Dossier (Join-Path $env:TEMP ("CourseTest-" + [guid]::NewGuid()))
+```
+
+Le script modifie une copie jetable dans un dossier neuf. La préparation du terrain et des objets reste dans `tests/portail`. Le script de la version 0.3.0 remplace celui de la version précédente.
+
+## Version 0.2.0 (historique, à reproduire avec le tag v0.2.0)
 
 **Partie naturelle 06, build livré**. Sur le départ `Course-9ed15e24-3977-4803-b3de-105ec537c4dc`, la version finale a récupéré le lingot au tick 3408 et le silex au tick 4923. Le journal contient neuf poses de gravier confirmées. Au tick 4932, le briquet est dans l'inventaire. Il est visible dans la barre rapide à 04:50 du film continu `06-briquet.mp4`. Le bot est ressorti de la mine au tick 5131.
 
