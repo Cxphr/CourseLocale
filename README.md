@@ -38,6 +38,8 @@ Le bot vise sept lingots, un silex, un briquet et deux seaux. L'un sert à conse
 
 Pour chaque coulée, il choisit un point de vue qui laissera l'eau accessible après solidification. Il dépose l'eau, verse la lave sur une case adjacente et reprend l'eau. Le compteur avance après observation de l'obsidienne, du seau d'eau et de la consommation de lave. Le briquet sert lorsque les dix positions sont remplies. Le bot attend les six blocs violets puis la dimension Nether et un point de retour.
 
+Lorsqu'une poche est couverte, le bot vérifie l'accès à pied. Il peut aussi chercher un escalier rectiligne de 22 marches maximum entre une rive exploitable et un chantier en surface. Ce parcours expérimental est limité aux blocs déjà chargés. Le test isolé décrit dans [ESSAIS.md](ESSAIS.md) accepte l'option `-Enterre` pour placer le bassin sous terre.
+
 ## Limites
 
 Une impasse, la faim, une menace persistante, l'usure de la pioche ou l'absence de rive exploitable peuvent interrompre la course. Le bot ne sait pas rendre praticables tous les reliefs. Les trajets de Baritone restent sans casse ni placement implicites.

@@ -2,6 +2,30 @@
 
 ## Version 0.3.0
 
+**Départ naturel 04** — `Course-a48d923d-1fad-43db-b56a-90685b2cff28`. Voir `04-repli.mp4` et `04-repli.log`. Les deux seaux sont confirmés aux ticks 7523 et 7533, l'épée au tick 7543 et l'eau est prélevée au tick 7894. Les bassins couverts rencontrés n'avaient pas de rive plane accessible selon les critères utilisés. Le joueur a fui un Creeper au tick 14930, attendu 45 ticks de calme puis repris le même cap et rencontré à nouveau un Creeper. Un coup d'épée contre un zombie a été tenté au tick 15538. Arrêt automatique pour immobilité au tick 15582. Depuis, la direction de recherche change après une menace et la fuite peut longer la rive. Cette dernière correction doit encore être vérifiée en partie naturelle.
+
+**Portail coulé et traversé sur terrain préparé, hors score** — `FIXTURE-17f8fcc0-6451-4f91-99c1-60c8231fe141`. Le profil de test fournit une rive, des sources d'eau et de lave, deux seaux vides, un briquet, une pioche et 40 blocs de roche. Le joueur reste en mode Survie. Le test ne fournit aucune obsidienne. Le mur est confirmé au tick 802 et les marches sont retirées avant le tick 977. Le compteur passe de 1 à 10 entre les ticks 1059 et 1678. Au tick 1682, le portail est actif. Au tick 1969 le client observe le Nether et mémorise le retour en (8, 87, 5). Le test s'arrête volontairement au tick suivant.
+
+La vidéo `HORS-SCORE-portail-nether.mp4` montre le portail allumé à 02:43 et le succès « We Need to Go Deeper » à 02:58. Le journal associé est `HORS-SCORE-portail-nether.log`. Cette validation isolée et la meilleure partie naturelle sont deux mondes indépendants. Aucune victoire contre le dragon n'a été observée.
+
+**Meilleur départ naturel vérifié, essai 03** — `Course-121b7247-f45a-429f-b68e-d85cc63eb3ca`, commit `d8f752b`. La vidéo continue `03-deux-seaux.mp4` et le journal `03-deux-seaux.log` viennent du même monde. Le départ est en Survie normale, inventaire vide, sans commandes et sans coffre bonus.
+
+| Tick | Observation |
+| --- | --- |
+| 367 | Bail accordé |
+| 1235 | Pioche en bois dans l'inventaire |
+| 2737 et 2747 | Deux pioches en pierre puis le four |
+| 5205 et 5230 | Sept fers bruts dans le four, cinq planches chargées, four allumé |
+| 6614 | Sept lingots récupérés |
+| 8305 et 8314 | Silex après 16 poses de gravier, puis briquet |
+| 8580 et 8590 | Premier et second seaux confirmés séparément |
+| 8600 et 8602 | Épée en pierre et retour à la surface |
+| 9048 et 9067 | Prélèvement de l'eau puis inventaire avec un seau d'eau et un seau vide |
+| 15674 | Repli nocturne |
+| 16652 | Arrêt pour danger critique. La vidéo montre ensuite la mort face à un zombie à 14:52. |
+
+Cette partie n'a pas produit d'obsidienne. Le bot écartait les bassins couverts et continuait le repli avec un seau en main. Depuis cet essai, une rive souterraine peut être retenue si un chemin sec est trouvé dans les chunks chargés. Le repli autorise le sprint et un coup d'épée au contact contre un zombie, un squelette ou une araignée. Les Creepers restent prioritaires pour la fuite.
+
 **Départ naturel 01** — `Course-bc8825b7-afa1-421d-bf0e-1598a75f3d60`. Le fichier `01-sept-lingots.log` confirme l'inventaire vide au tick 411, l'établi au tick 1016, les deux pioches aux ticks 1046 et 2045 et sept fers bruts au tick 4250. Le four reçoit les sept minerais au tick 4473. Le combustible est accepté au tick 4498. Les sept lingots apparaissent dans le sac au tick 5881 et dans la barre rapide à 06:34 sur `01-sept-lingots.mp4`. Le bot s'arrête au tick 6084 en cherchant du gravier dans une impasse. Une correction ultérieure prévoit un retour à une bifurcation déjà visitée.
 
 **Départ naturel 02** — `Course-d1f22927-f149-4f41-879e-1fde017ca971`. Le premier trajet bloqué est suivi d'un changement de destination puis de la récolte d'un chêne. Sept fers bruts sont confirmés au tick 6758 et sept lingots au tick 8215. Au tick 8577, la pioche en pierre a disparu et la pioche en bois reste inutilisée. Le délai du briquet expire au tick 12422. Voir `02-usure-pioche.log` et `02-usure-pioche.mp4`. Ce cas a motivé la fabrication d'une seconde pioche en pierre, le ramassage anticipé du gravier, le recours à la pioche en bois et une détection d'immobilité.

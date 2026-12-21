@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$Dossier)
+param([Parameter(Mandatory=$true)][string]$Dossier,[switch]$Enterre)
 $ErrorActionPreference = 'Stop'
 $source = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if (Test-Path -LiteralPath $Dossier) {throw 'Le dossier de test doit être neuf'}
@@ -15,6 +15,7 @@ function EditerCopie([string]$rel,[string]$mot,[string]$remplacement) {
     [IO.File]::WriteAllText($p,$texte.Replace($mot,$remplacement),[Text.UTF8Encoding]::new($false))
 }
 $classe='src\main\java\fr\course\Course.java'
+if ($Enterre) { EditerCopie 'src\main\java\fr\course\PortailTest.java' 'ENTERRE=false' 'ENTERRE=true' }
 $survie='src\main\java\fr\course\Survie.java'
 EditerCopie 'build.gradle' 'CourseLocale-Lab' 'Fixture-Portail'
 EditerCopie 'build.gradle' 'course.profil=labo' 'course.profil=fixture-portail'
@@ -28,6 +29,7 @@ EditerCopie $survie 'private int entreePortail;' 'private int entreePortail; pri
 EditerCopie $survie 'if (expedition!=null) return suite();' 'if (expedition!=null) return "Nether atteint (test hors score)";'
 EditerCopie $survie 'terrain.t=++t;' @'
         terrain.t=++t;
+        if (t>5400) return "Limite du test isolé";
         if (t==1) {
             log.accept("FIXTURE HORS SCORE - Bassins, 2 seaux vides, pierre, pioche, briquet. Zéro obsidienne.");
             preparation=PortailTest.preparer(mc); return null;

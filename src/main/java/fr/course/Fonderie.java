@@ -26,6 +26,7 @@ final class Fonderie {
     private final Inventaire sac;
     private final Consumer<String> log;
     private Site site;
+    private AccesLave acces;
     private BlockPos lac, blocEnCours;
     private final Set<BlockPos> rebuts=new HashSet<>();
     private final List<BlockPos> mur=new ArrayList<>(), marches=new ArrayList<>();
@@ -126,14 +127,40 @@ final class Fonderie {
                 double r=c.distSqr(point)+ter.distance(c)*0.7;
                 if (r>=score || c.distSqr(point)<20 || !ter.stable(c)) continue;
                 Site candidat=new Site(b.immutable(),d);
-                if (chantierLibre(candidat)) { meilleur=candidat; score=r; }
+                if (chantierLibre(candidat) && (acces==null || !acces.emprise(candidat) && ter.surface(c))) {
+                    meilleur=candidat; score=r;
+                }
             }
         }
         return meilleur;
     }
+    // Pour une grotte, démontrer une liaison sèche dans les chunks du client
+    // avant d'y envoyer Baritone. Aucune casse pour tenter d'atteindre la lave.
+    private boolean riveReliee(Site s) {
+        var depart=s.p(2,0,3);
+        if (danger(depart)) return false;
+        var file=new ArrayDeque<BlockPos>();
+        var visites=new HashSet<BlockPos>();
+        file.add(depart); visites.add(depart);
+        var ici=ter.pieds();
+        while (!file.isEmpty() && visites.size()<12000) {
+            var p=file.removeFirst();
+            if (p.equals(ici)) return true;
+            for (var d:Direction.Plane.HORIZONTAL) for (int h=-1;h<=1;h++) {
+                var q=p.relative(d).above(h);
+                if (q.distSqr(depart)>14400 || !visites.add(q) || danger(q)) continue;
+                if (h==1 && !ter.libre(p.above(2)) || h==-1 && !ter.libre(q.above(2))) {
+                    visites.remove(q);
+                    continue;
+                }
+                file.addLast(q);
+            }
+        }
+        return false;
+    }
     private boolean chercher() {
         // La même poche doit fournir les dix sources, sans transformer de lave courante.
-        var q=Prospection.sources(sac.mc.level,ter.pieds(),LAVA,92,Math.max(40,ter.pieds().getY()-34),ter.pieds().getY()+28)
+        var q=Prospection.sources(sac.mc.level,ter.pieds(),LAVA,92,Math.max(24,ter.pieds().getY()-45),ter.pieds().getY()+28)
                 .stream().filter(b->!rebuts.contains(b)).findFirst().orElse(null);
         if (q==null) return false;
         int nombre=0, ciel=0;
@@ -143,11 +170,23 @@ final class Fonderie {
                 if (sac.mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,b)<=b.getY()+1) ciel++;
             }
         }
-        log.accept("Bassin "+q+" sources découvertes="+nombre);
-        if (nombre<10 || ciel<2) return true;
+        log.accept("Bassin "+q+" sources découvertes="+nombre+" à ciel ouvert="+ciel);
+        if (nombre<10) return true;
+        acces=null;
         site=trouverSite(q);
-        if (site==null) { log.accept("Rive trop irrégulière"); return true; }
-        lac=q; rebuts.clear(); postes.clear(); sourceChoisie=null;
+        if (ciel<2 && (site==null || Math.abs(site.base().getY()-q.getY()-1)>1 || !riveReliee(site))) {
+            acces=AccesLave.planifier(ter,sac,q);
+            if (acces==null) {
+                log.accept("Aucun accès sec confirmé au bassin couvert");
+                site=null; return true;
+            }
+            site=trouverSite(acces.entree());
+            if (site!=null) log.accept("Escalier planifié depuis "+acces.entree()+" vers "+q);
+        }
+        if (site==null) { acces=null; log.accept("Rive trop irrégulière"); return true; }
+        lac=q;
+        if (acces==null) rebuts.clear();
+        postes.clear(); sourceChoisie=null;
         log.accept("Site de coulée "+site);
         for (int y=0;y<=4;y++) for(int x:new int[]{3,0,2,1}) mur.add(p(x,y,-1));
         for (int z=3;z>=1;z--) for (int y=0;y<4-z;y++) marches.add(p(1,y,z));
@@ -185,6 +224,7 @@ final class Fonderie {
             changerPoste(q,4,v->{
                 var pieds=BlockPos.containing(v.add(0,-1.62,0));
                 if (pieds.equals(q) || pieds.above().equals(q)) return false;
+                if (mur.contains(pieds.below())) return false;
                 return dessus(v,q)!=null;
             });
             return;
@@ -315,6 +355,16 @@ final class Fonderie {
                 return sourceChoisie!=null;
             }
             return chercher();
+        }
+        if (acces!=null) {
+            if (!acces.tick()) {
+                ter.relacher();
+                log.accept("Escalier inaccessible, bassin écarté "+lac);
+                acces=null; site=null; lac=null; marches.clear(); mur.clear();
+            } else if (acces.pret()) {
+                acces=null; rebuts.clear();
+            }
+            return true;
         }
         if (!pret) { gabarit(); return true; }
         if (rang<10) { couler(); return true; }

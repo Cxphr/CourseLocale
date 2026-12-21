@@ -10,6 +10,12 @@ final class Exploration {
     private final List<Point> vus = new ArrayList<>();
     private int direction, echecs;
     double angle() { return direction * Math.PI/4; }
+    void eviter(double versX,double versZ) {
+        if (Math.hypot(versX,versZ)<0.01) { direction=(direction+2)%8; return; }
+        int oppose=(int)Math.round(Math.atan2(-versZ,-versX)*4/Math.PI);
+        // Décaler d'un huitième de tour pour ne pas revenir sur ses traces.
+        direction=Math.floorMod(oppose+1,8);
+    }
     void observer(double x,double z) {
         if (distance(x,z) >= 6) vus.add(new Point(x,z));
     }

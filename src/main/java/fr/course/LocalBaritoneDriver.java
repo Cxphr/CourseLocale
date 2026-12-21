@@ -55,6 +55,9 @@ public final class LocalBaritoneDriver {
         s.maxFallHeightNoWater.value=1;
         s.allowSprint.value=false;
     }
+    static void sprintRepli() {
+        BaritoneAPI.getSettings().allowSprint.value=true;
+    }
     static boolean protege() {
         var s = BaritoneAPI.getSettings();
         return !s.allowBreak.value && s.allowBreakAnyway.value.isEmpty() && !s.allowPlace.value

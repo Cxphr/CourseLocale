@@ -36,6 +36,14 @@ public final class Verification {
         test("lancers parallèles",premier.croiser(new Relevement(0,100,1,0)).isEmpty());
         test("intersection derrière le joueur",premier.croiser(new Relevement(0,100,10,1)).isEmpty());
         var cadre=new Cadre(2,3);
+        var fuite=new Exploration();
+        boolean capSur=true;
+        for (int i=0;i<360;i++) {
+            double menace=Math.toRadians(i);
+            fuite.eviter(Math.cos(menace),Math.sin(menace));
+            capSur &= Math.cos(fuite.angle()-menace)<0;
+        }
+        test("après un repli le cap éloigne le joueur de la menace",capSur);
         test("cadre minimal, dix blocs sans les coins",new java.util.HashSet<>(cadre.bord()).size()==10);
         test("six cases à activer",cadre.centre().size()==6 && java.util.Collections.disjoint(cadre.bord(),cadre.centre()));
         test("grand cadre",new Cadre(4,5).bord().size()==18);

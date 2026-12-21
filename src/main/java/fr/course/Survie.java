@@ -7,6 +7,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.*;
 import net.minecraft.world.entity.monster.skeleton.Skeleton;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.monster.spider.Spider;
 import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.animal.sheep.Sheep;
@@ -35,6 +37,8 @@ final class Survie {
     private Item aPoser;
     private Block ancien;
     private boolean repli, repas, entree, combustible, extrait, fondu, surface;
+    private String phaseSuspendue;
+    private int debutSuspendu, prochainRepli;
     private BlockPos gravier, origine;
     private int recyclages, quantiteFer, combustibleCharge;
     private static final int FER_NECESSAIRE=7;
@@ -78,6 +82,7 @@ final class Survie {
                     && (e instanceof Blaze && !revenu || e instanceof Enderman && revenu
                     || e instanceof Skeleton && phase.equals("ARC"))) continue;
             double d=e.distanceTo(mc.player);
+            if (e instanceof Creeper && d<10) return e;
             if (d<(repli?14:e instanceof Creeper?10:6)
                     && (proche==null || d<proche.distanceTo(mc.player))) proche=e;
         }
@@ -89,11 +94,33 @@ final class Survie {
             if (!repli) {
                 stop(); repas=false; mine=null; repli=true;
                 if (inv.enCours()) throw new IllegalStateException("Danger pendant fabrication");
+                phaseSuspendue=phase; debutSuspendu=debutPhase; calme=0;
+                prochainRepli=t;
+                carte.eviter(danger.getX()-mc.player.getX(),danger.getZ()-mc.player.getZ());
+                carte.observer(danger.getX(),danger.getZ());
+                log.accept("Menace "+danger.getType()+" en "+phase+" distance="+danger.distanceTo(mc.player));
+                LocalBaritoneDriver.sprintRepli();
                 inv.fermer(); phase("REPLI");
             }
             if (danger!=null) calme=0;
-            else if (++calme>=45) { terrain.annuler(); repli=false; return false; }
-            if (!terrain.avance() && danger!=null) explorer(danger.position());
+            else if (++calme>=45) {
+                terrain.annuler(); repli=false;
+                if (surface) LocalBaritoneDriver.marcheSurface();
+                phase(phaseSuspendue); debutPhase=debutSuspendu;
+                log.accept("Zone dégagée depuis 45 ticks, reprise "+phase);
+                return false;
+            }
+            if ((danger instanceof Zombie || danger instanceof Spider || danger instanceof Skeleton)
+                    && inv.n(STONE_SWORD)>0 && mc.player.hasLineOfSight(danger) && mc.gui.screen()==null) {
+                if (mc.player.getMainHandItem().getItem()!=STONE_SWORD) inv.main(STONE_SWORD);
+                else if (mc.player.getAttackStrengthScale(0f)>=0.97f && mc.player.isWithinEntityInteractionRange(danger,0)) {
+                    if (chasse==null) chasse=new Expedition(terrain,inv,terrain.pieds());
+                    if (chasse.frapper(danger)) return true;
+                }
+            }
+            if (!terrain.avance() && danger!=null && t>=prochainRepli) {
+                explorer(danger.position()); prochainRepli=t+8;
+            }
             return true;
         }
         if (repas) {
@@ -396,11 +423,23 @@ final class Survie {
         double angle=carte.angle();
         var but=danger==null ? mc.player.position().add(24*Math.cos(angle),0,24*Math.sin(angle))
                 :mc.player.position().add(mc.player.position().subtract(danger).normalize().scale(15));
-        var p=terrain.proche(BlockPos.containing(but),8,9,
+        if (danger!=null) but=new Vec3(but.x,mc.player.getY(),but.z);
+        final var destination=but;
+        var p=terrain.proche(BlockPos.containing(but),8,danger==null?9:4,
                 q->(danger==null && phase.equals("PORTAIL") ? terrain.surface(q) : terrain.stable(q))
                         && (danger!=null || carte.distance(q.getX(),q.getZ())>=12),
-                q->Vec3.atBottomCenterOf(q).distanceTo(but));
-        if (p==null) { if (danger==null) carte.obstacle(); reprise=t+10; }
+                q->Vec3.atBottomCenterOf(q).distanceTo(destination)
+                        +(danger==null?0:Math.abs(q.getY()-terrain.pieds().getY())*1.7));
+        if (p==null && danger!=null) {
+            // Si la fuite directe mène dans l'eau, essayer la rive latérale.
+            double initial=mc.player.position().distanceTo(danger);
+            var lateral=terrain.proche(terrain.pieds(),10,3,q->terrain.stable(q) && terrain.distance(q)>=3
+                    && Vec3.atBottomCenterOf(q).distanceTo(danger)>initial+1.5,
+                    q->-Vec3.atBottomCenterOf(q).distanceTo(danger)+Math.abs(q.getY()-terrain.pieds().getY())*1.5);
+            if (lateral!=null) terrain.aller(lateral,null,()->terrain.distance(lateral)<1.1);
+            return;
+        }
+        if (p==null) { carte.obstacle(); reprise=t+10; }
         else if (danger!=null) terrain.aller(p,null,()->terrain.distance(p)<1.1);
         else terrain.parcourir(p,carte);
     }
