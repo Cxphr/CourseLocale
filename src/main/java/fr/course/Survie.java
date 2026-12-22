@@ -32,7 +32,9 @@ final class Survie {
     private int retourAttendu;
     private boolean revenu;
     private final Consumer<String> log;
-    private int t, reprise, debutPhase, calme, attenteDrop, cuisson, debutRepas;
+    private final Conseil conseil;
+    private int t, reprise, debutPhase, calme, attenteDrop, debutRepas;
+    private final Fonte fonte=new Fonte();
     private BlockPos etabli, four, pose, mine, base;
     private Item aPoser;
     private Block ancien;
@@ -48,15 +50,19 @@ final class Survie {
     private int faim;
     private String dernierEtat;
     private int sansChangement;
+    private int prochainBord;
     String phase="DÉPART";
     Survie(Minecraft mc, LocalBaritoneDriver driver, Consumer<String> log, Bail bail) {
         this.mc=mc; this.log=log;
+        conseil=new Conseil(log);
         this.bail=bail;
         terrain=new Terrain(mc,driver,log);
         inv=new Inventaire(mc,log);
         portail=new Fonderie(terrain,inv,log);
     }
     void stop() {
+        conseil.fermer();
+        portail.relacherSaut();
         if (combatEnd!=null) combatEnd.stop();
         terrain.annuler();
         if (mc.player!=null && mc.gameMode!=null && repas) {
@@ -147,6 +153,7 @@ final class Survie {
         terrain.t=++t;
         if (expedition!=null) return suite();
         if (mc.level.dimension()==net.minecraft.world.level.Level.NETHER) {
+            portail.relacherSaut();
             terrain.annuler();
             if (entreePortail==0) return "Nether inattendu";
             if (mc.gui.screen()!=null || !mc.player.onGround()) {
@@ -167,7 +174,7 @@ final class Survie {
         if (t%100==0) {
             var etat=phase+" "+instantane()+" action="+mine;
             log.accept(etat);
-            if (etat.equals(dernierEtat) && !phase.equals("FONTE") && entreePortail==0) {
+            if (etat.equals(dernierEtat) && !phase.equals("FONTE") && entreePortail==0 && !conseil.attend(t)) {
                 if (++sansChangement>=4) return "Aucun changement observé depuis 400 ticks en "+phase;
             } else sansChangement=0;
             dernierEtat=etat;
@@ -175,12 +182,23 @@ final class Survie {
         if (t>38500 || t-debutPhase>switch(phase) {
             case "PORTAIL" -> 18000;
             case "FER" -> 9000;
+            case "FONTE" -> 6200;
             default -> 4200;
         }) return "Budget dépassé en "+phase;
         if (mc.player.isInLava() || mc.player.getHealth()<6) return "Danger critique";
-        if (securite() || t<reprise) return null;
+        if (securite() || t<reprise || conseil.attend(t)) return null;
         if (inv.enCours()) { inv.verifier(); return null; }
         if (terrain.avance()) return null;
+        if (surface && mc.player.isInWater() && !mc.player.onGround()) {
+            if (t<prochainBord) return null;
+            prochainBord=t+12;
+            var rive=terrain.proche(terrain.pieds(),32,7,q->terrain.stable(q) && terrain.surface(q),
+                    q->terrain.distance(q)+Math.abs(q.getY()-terrain.pieds().getY())*1.5);
+            if (rive==null) return "Aucune rive sûre à portée";
+            log.accept("Sortie de l'eau vers "+rive);
+            terrain.aller(rive,null,()->mc.player.onGround() && !mc.player.isInWater() && terrain.distance(rive)<1.3);
+            return null;
+        }
         if (pose!=null) {
             if (terrain.bloc(pose).asItem()==aPoser) {
                 log.accept("Pose confirmée "+aPoser+" "+pose);
@@ -236,10 +254,7 @@ final class Survie {
                         bail.attendre("minecraft:the_nether");
                     }
                     if (t-entreePortail>1200) return "Transition du portail expirée";
-                    if (terrain.bloc(terrain.pieds())!=Blocks.NETHER_PORTAL) {
-                        if (terrain.ignore(portail.passage())) return "Portail actif hors de portée";
-                        terrain.aller(portail.passage(),null,()->terrain.bloc(terrain.pieds())==Blocks.NETHER_PORTAL);
-                    }
+                    portail.entrer();
                 } else if (entreePortail!=0) return "Portail interrompu";
                 else if (!portail.tick()) {
                     if (mc.player.getFoodData().getFoodLevel()<=15) {
@@ -337,7 +352,7 @@ final class Survie {
             }
             revenu=true; carte=new Exploration(); phase("PERLES");
         }
-        if (securite() || t<reprise) return null;
+        if (securite() || t<reprise || conseil.attend(t)) return null;
         if (inv.enCours()) { inv.verifier(); return null; }
         carte.observer(mc.player.getX(),mc.player.getZ());
         if (!revenu && retourAttendu==0) expedition.observer();
@@ -415,6 +430,27 @@ final class Survie {
             if (issue!=null) { couper(issue); return; }
             if (terrain.coince()) throw new IllegalStateException("Pas de descente sûre à proximité");
         }
+        if (conseil.disponible("BOIS") && mc.player.onGround()) {
+            var ici=terrain.pieds().immutable();
+            var arbres=new ArrayList<BlockPos>();
+            for (var q:BlockPos.betweenClosed(ici.offset(-20,-3,-20),ici.offset(20,3,20))) {
+                if (!terrain.ignore(q) && Inventaire.PLANCHES.containsKey(terrain.bloc(q).asItem())
+                        && !q.equals(ici.below()) && !Inventaire.PLANCHES.containsKey(terrain.bloc(q.below()).asItem()))
+                    arbres.add(q.immutable());
+            }
+            arbres.sort(Comparator.comparingDouble(terrain::distance));
+            var choix=arbres.stream().limit(5).toList();
+            var options=choix.stream().map(q->{
+                int n=1;
+                while(n<6 && Inventaire.PLANCHES.containsKey(terrain.bloc(q.above(n)).asItem())) n++;
+                int acces=0;
+                for(var d:Direction.Plane.HORIZONTAL) if(terrain.stable(q.relative(d))) acces++;
+                return q.subtract(ici).toShortString()+" buches="+n+" acces="+acces+" aPortee="+(terrain.vue(q)!=null);
+            }).toList();
+            int i=conseil.choisir("BOIS",t,"Choisis un arbre pour 4 buches. Positions relatives x,y,z. Favorise proximite et acces secs.",options);
+            if (i<0) return;
+            if (choix.size()>1) { couper(choix.get(i)); return; }
+        }
         var p=terrain.proche(terrain.pieds(),39,12,
                 q->Inventaire.PLANCHES.containsKey(terrain.bloc(q).asItem()) && !q.equals(terrain.pieds().below()),
                 q->terrain.distance(q)+Math.abs(q.getY()-terrain.pieds().getY()-1)*0.4
@@ -440,6 +476,28 @@ final class Survie {
                     q->-Vec3.atBottomCenterOf(q).distanceTo(danger)+Math.abs(q.getY()-terrain.pieds().getY())*1.5);
             if (lateral!=null) terrain.aller(lateral,null,()->terrain.distance(lateral)<1.1);
             return;
+        }
+        if (danger==null && p!=null && conseil.disponible(phase+"-CAP")) {
+            var ici=terrain.pieds().immutable();
+            carte.observer(ici.getX(),ici.getZ());
+            var routes=new ArrayList<BlockPos>(); routes.add(p);
+            for (int biais:new int[]{-1,1,-2,2}) {
+                double a=angle+biais*Math.PI/4;
+                var butBis=ici.offset((int)(20*Math.cos(a)),0,(int)(20*Math.sin(a)));
+                var autre=terrain.proche(butBis,5,5,q->(phase.equals("PORTAIL")?terrain.surface(q):terrain.stable(q))
+                        && carte.distance(q.getX(),q.getZ())>=12,q->q.distSqr(butBis));
+                if (autre!=null && !routes.contains(autre)) routes.add(autre);
+            }
+            var options=routes.stream().map(q->{
+                int sol=0;
+                for (var b:BlockPos.betweenClosed(q.offset(-2,0,-2),q.offset(2,0,2))) if (terrain.stable(b)) sol++;
+                return q.subtract(ici).toShortString()+" solPlat="+sol+"/25 distanceAuxTraces="+(int)carte.distance(q.getX(),q.getZ());
+            }).toList();
+            int i=conseil.choisir(phase+"-CAP",t,"Exploration "+phase+". Choisis un cap vers un terrain plat inexplore. Deplacements x,y,z.",options);
+            if(i<0) return;
+            var route=routes.get(i);
+            carte.orienter(route.getX()-ici.getX(),route.getZ()-ici.getZ());
+            terrain.parcourir(route,carte); return;
         }
         if (p==null) { carte.obstacle(); reprise=t+10; }
         else if (danger!=null) terrain.aller(p,null,()->terrain.distance(p)<1.1);
@@ -524,6 +582,20 @@ final class Survie {
                     && !q.equals(terrain.pieds().below()) && sansEau(q) && terrain.vue(q)!=null
                     && q.getY()>=terrain.pieds().getY() && terrain.distance(q)<2.75,terrain::distance);
             if (cible!=null) { gravier=cible; couper(cible); return; }
+            // Une poche peut rester juste au-dessus d'une paroi de galerie.
+            // Faire tomber le gravier dans une niche latérale sans s'y engager.
+            for (var d:Direction.Plane.HORIZONTAL) {
+                var paroi=terrain.pieds().relative(d).above();
+                var bloc=terrain.bloc(paroi);
+                if (terrain.bloc(paroi.above())!=Blocks.GRAVEL || !sansEau(paroi.above())
+                        || terrain.ignore(paroi) || !terrain.permis(bloc) || !terrain.sec(paroi)
+                        || bloc==Blocks.CRAFTING_TABLE || bloc==Blocks.FURNACE || bloc instanceof FallingBlock
+                        || terrain.libre(paroi) || sols.contains(paroi) || !sansEau(paroi)
+                        || mc.player.getBoundingBox().intersects(new AABB(paroi)) || terrain.vue(paroi)==null) continue;
+                if (inv.n(STONE_PICKAXE)>0 && !inv.main(STONE_PICKAXE)) return;
+                log.accept("Ouverture latérale sous gravier "+paroi);
+                couper(paroi); return;
+            }
         }
         if (inv.n(STONE_PICKAXE)==0 && inv.n(WOODEN_PICKAXE)==0)
             throw new IllegalStateException("Pioches épuisées pendant la recherche de gravier");
@@ -609,6 +681,7 @@ final class Survie {
             boolean descente=fer ? piste==null || piste.getY()<ici.getY() : inv.n(COBBLESTONE)==0;
             double min=Double.POSITIVE_INFINITY;
             Direction meilleur=null;
+            var voies=new ArrayList<BlockPos>();
             for (var d:Direction.Plane.HORIZONTAL) for (int bas=0;bas<=1;bas++) {
                 var q=ici.relative(d).below(bas);
                 if (!possible(q,1+bas,fer)) continue;
@@ -616,11 +689,22 @@ final class Survie {
                 if (piste!=null) cout+=q.distSqr(piste);
                 if (fondu && piste!=null && q.distSqr(piste)<5 && q.getY()<piste.getY()-1) cout+=10;
                 if (!fer && terrain.bloc(q)==Blocks.STONE) cout-=3;
+                voies.add(q);
                 if (cout<min) { min=cout; prochaine=q; meilleur=d; }
             }
             if (prochaine==null) {
                 if (marches>0) { bifurquer(ici,piste,fer); return; }
                 explorer(null); return;
+            }
+            if (fer && !fondu && piste!=null && voies.size()>1 && conseil.disponible("FER")) {
+                voies.remove(prochaine); voies.addFirst(prochaine);
+                var options=voies.stream().map(q->q.subtract(ici).toShortString()+" distanceCarree="+
+                        (int)q.distSqr(piste)+" libre="+terrain.libre(q)+" fer="+minerai(q)).toList();
+                int i=conseil.choisir("FER",t,"Choisis la prochaine marche seche vers le fer a "+
+                        piste.subtract(ici).toShortString()+". Coordonnees relatives x,y,z. Evite de descendre sous la cible.",options);
+                if(i<0) { prochaine=null; return; }
+                prochaine=voies.get(i);
+                for (var d:Direction.Plane.HORIZONTAL) if (ici.relative(d).atY(prochaine.getY()).equals(prochaine)) meilleur=d;
             }
             sens=meilleur;
             log.accept("Galerie "+ici+" vers "+prochaine+" piste="+piste);
@@ -637,7 +721,8 @@ final class Survie {
         terrain.aller(dest,null,()->terrain.pieds().equals(dest) && mc.player.onGround());
     }
     private void fondre(FurnaceMenu f) {
-        if (++cuisson>1850) throw new IllegalStateException("Four sans résultat");
+        int sortie=inv.slot(2).getItem()==IRON_INGOT ? inv.slot(2).getCount() : 0;
+        if (fonte.observer(t,sortie)) log.accept("Production du four "+sortie+"/"+FER_NECESSAIRE);
         if (inv.slot(2).getItem()==IRON_INGOT && inv.slot(2).getCount()>=FER_NECESSAIRE) {
             log.accept("Sortie du four "+inv.slot(2));
             inv.clic(2,0,ContainerInput.QUICK_MOVE); reprise=t+8; return;

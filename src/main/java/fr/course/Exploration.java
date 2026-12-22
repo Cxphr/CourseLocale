@@ -10,6 +10,9 @@ final class Exploration {
     private final List<Point> vus = new ArrayList<>();
     private int direction, echecs;
     double angle() { return direction * Math.PI/4; }
+    void orienter(int x,int z) {
+        if(x!=0 || z!=0) direction=Math.floorMod((int)Math.round(Math.atan2(z,x)*4/Math.PI),8);
+    }
     void eviter(double versX,double versZ) {
         if (Math.hypot(versX,versZ)<0.01) { direction=(direction+2)%8; return; }
         int oppose=(int)Math.round(Math.atan2(-versZ,-versX)*4/Math.PI);

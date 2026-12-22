@@ -148,7 +148,10 @@ public final class Terrain {
     }
     void aller(BlockPos p, BlockPos cibleAction, BooleanSupplier arrive) {
         relacher();
-        if (but!=null || !charge(p) || !pilote.start(new GoalBlock(p),arrive,t,300))
+        // Une traversée à la nage peut dépasser 300 ticks. Le contrôle de
+        // progression reste à 85 ticks, quelle que soit la longueur du trajet.
+        int budget=Math.clamp(Math.round(distance(p)*15)+100,300,1700);
+        if (but!=null || !charge(p) || !pilote.start(new GoalBlock(p),arrive,t,budget))
             throw new IllegalStateException("Trajet refusé");
         but=p; cible=cibleAction;
         log.accept("Trajet "+p+" pour "+cibleAction);

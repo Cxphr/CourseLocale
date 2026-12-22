@@ -29,6 +29,31 @@ public final class Verification {
         public double heuristic(int x,int y,int z) { return 1; }
     };
     public static void main(String[] args) {
+        var fonte=new Fonte();
+        test("four vide",!fonte.observer(100,0));
+        for (int i=1;i<=7;i++) test("four ralenti, lingot "+i,fonte.observer(100+i*470,i));
+        test("four sans nouvel objet",!fonte.observer(4600,7));
+        boolean bloque=false;
+        try { fonte.observer(4900,7); } catch (IllegalStateException e) { bloque=true; }
+        test("arrêt sur four figé",bloque);
+        var ouverture=new Ouverture();
+        test("eau résiduelle dans une case",!ouverture.seche(1,5));
+        for (int t=2;t<=6;t++) ouverture.seche(t,6);
+        test("retour de l'eau avant allumage",!ouverture.seche(7,4));
+        for (int t=8;t<=12;t++) ouverture.seche(t,6);
+        test("cadre dégagé six ticks",ouverture.seche(13,6));
+        test("revérifier après un déplacement",!ouverture.seche(19,6));
+        boolean obstrue=false;
+        try { ouverture.seche(181,3); } catch (IllegalStateException e) { obstrue=true; }
+        test("drainage borné",obstrue);
+        var options=java.util.List.of("a","b");
+        test("Codex choix valide",Conseil.indice("{\"choix\":1}",options,options)==1);
+        test("Codex indice hors liste",Conseil.indice("{\"choix\":2}",options,options)<0);
+        test("Codex réponse arbitraire",Conseil.indice("{\"choix\":0,\"cmd\":1}",options,options)<0);
+        test("Codex liste périmée",Conseil.indice("{\"choix\":1}",options,options.reversed())<0);
+        test("Codex désactivé par défaut",!new Conseil(s->{}).disponible("BOIS"));
+        var orientation=new Exploration(); orientation.orienter(0,-25);
+        test("cap nord choisi",Math.abs(Math.sin(orientation.angle())+1)<1e-6);
         var fleche=Balistique.viser(30,0,3,0.05);
         test("arc, la traînée ralentit le vol",fleche!=null && fleche.temps()>10 && fleche.temps()<11);
         test("arc, hausse à trente blocs",fleche.hausse()>2 && fleche.hausse()<3);

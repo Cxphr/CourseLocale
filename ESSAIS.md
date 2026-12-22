@@ -1,5 +1,44 @@
 # État des essais de CourseLocale
 
+## Version 0.5.0
+
+Chaque partie ci-dessous a sa propre sauvegarde. Les vidéos et journaux sont dans `../Preuves-0.5/`.
+
+### 01 — Cadre complet depuis zéro
+
+Monde `Course-084db1f9-32af-4efe-8cc0-512bb7f5b965`, Survie normale, inventaire vide, commandes désactivées. La vérification de connexion du CLI a échoué pendant la partie. Le pilote local a pris la suite sans recevoir de décision du modèle.
+
+| Tick | Observation |
+| --- | --- |
+| 6275 | Sept fers bruts chargés dans le four |
+| 7684 | Sept lingots récupérés |
+| 10056 à 10341 | Briquet, deux seaux et épée en pierre fabriqués |
+| 10476 | Eau puisée |
+| 10844 | Dix sources de lave observées près de vestiges, site de construction distinct choisi |
+| 12178 | Moule prêt |
+| 12294 à 14190 | Dix blocs d'obsidienne coulés par le bot sur le plan z = 308 |
+| 14192 à 14202 | Clic du briquet, arrêt faute d'activation confirmée |
+
+Voir `01-naturel.mp4`, `01-naturel.log` et l'extrait `01-portail.mp4`. À 16 min 44 s dans la vidéo complète, on voit simultanément du feu et de l'eau dans le cadre. Le seau était déjà rempli. La version livrée attend six ticks consécutifs avec six cases d'air sèches avant d'utiliser le briquet. L'activation exige toujours six blocs de portail observés.
+
+### 02 — Décisions de Codex en jeu
+
+Monde `Course-65f5be25-1dcd-4258-9614-4212086b01ce`. La connexion ChatGPT a été vérifiée avant le lancement. Au tick 766, le modèle a sélectionné le bouleau situé à (+4, +1, −2) parmi cinq arbres. Le clic a visé le bloc (−167, 66, −86) depuis (−171, 65, −84). Au tick 2886, il a choisi d'avancer vers l'ouest dans la galerie. Le premier fer brut a été ramassé au tick 3370.
+
+Les sept fers bruts sont entrés dans le four au tick 6883. Le serveur a signalé plusieurs retards de 17 secondes. Quatre lingots sont visibles à 9 min 27 s dans `02-codex.mp4`. La limite de 1850 ticks du client a interrompu l'essai au tick 8746. Voir `02-codex.log`. Depuis, le bot suit chaque augmentation de la production et limite l'attente à 1500 ticks sans progrès et 6200 ticks pour la phase entière. Cette modification a été testée en simulation.
+
+### Essais isolés du portail, hors score
+
+L'option `-Drainage` de `tests/portail/Essai.ps1` laisse la dernière source d'eau en place dix ticks avant de la reprendre. Les bassins et le matériel sont fournis dans une copie du projet, sans obsidienne initiale. Le premier essai s'est arrêté après trois coulées quand le joueur n'a pas pu viser une source depuis le poste prévu. Le bot écarte désormais une telle source et en cherche une autre.
+
+Dans `HORS-SCORE-04-allumage.log`, la source masquée est écartée au tick 1556 et le seau est rempli au tick 1577. Le cadre est encore humide au tick 2120. Le briquet est utilisé au tick 2132 et les six blocs violets sont confirmés au tick 2135. Baritone reste bloqué devant le seuil. Le bot a ensuite été modifié pour viser le sol devant le cadre et sauter vers l'ouverture.
+
+L'essai 05 a révélé que le sol devant le seuil pouvait encore être inondé après l'apparition du portail. Une attente bornée a été ajoutée pour cette zone.
+
+**Essai 06, traversée réussie hors score.** Monde `FIXTURE-76346445-7700-4963-911d-14aa81a628fd`. Dans `HORS-SCORE-06-nether.log`, la dixième coulée est confirmée au tick 2190. Une case est encore occupée au tick 2191. Le bot allume au tick 2211, constate l'activation au tick 2213, saute au tick 2270 et entre dans le portail au tick 2279. Le serveur accorde « We Need to Go Deeper ». La dimension Nether et le point de retour (3, 86, 7) sont observés au tick 2684. La vidéo complète dure 3 min 13 s. Les 41 dernières secondes se trouvent dans `HORS-SCORE-traversee.mp4`.
+
+Le passage du Nether depuis un départ naturel et la victoire sur le dragon dans une même partie continue restent à démontrer.
+
 ## Version 0.4.0
 
 **Essai 10, victoire en Survie normale assistée, hors score.** Monde `DRAGON-938bc60a-7d15-403a-ac64-64984e73c908`. Après une chute à l'essai 09, le bot privilégie le tir à distance et peut viser en cloche. Le test fournit un accès direct à l'End, une armure et une épée en netherite enchantées, un arc Puissance V et Infinité, des flèches, un totem, des perles, une pioche, des blocs, de l'eau et de la nourriture dont 16 pommes dorées. Le scénario ne modifie ni l'End, ni le dragon, ni les cristaux.

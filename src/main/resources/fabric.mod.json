@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "courselocale",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "name": "CourseLocale",
   "environment": "client",
   "mixins": ["courselocale.mixins.json"],

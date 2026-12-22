@@ -14,7 +14,11 @@ if not exist CourseLocale-Lab\options.txt (
   echo maxFps:40
   echo tutorialStep:none
 ) > CourseLocale-Lab\options.txt
-call gradlew.bat runClient
+if /I "%~1"=="avecCodex" (
+  call gradlew.bat runClient -PavecCodex
+) else (
+  call gradlew.bat runClient
+)
 if not errorlevel 1 exit /b 0
 :faute
 echo Echec du lancement. Voir le journal ci-dessus.

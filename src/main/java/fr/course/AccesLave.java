@@ -14,6 +14,16 @@ final class AccesLave {
     private final List<BlockPos> marches;
     private int index, clic;
     private BlockPos enCours;
+    // À une case au-dessus de la lave, la portée horizontale est inférieure à 4 blocs.
+    static final List<BlockPos> PORTEE;
+    static {
+        var offsets=new ArrayList<BlockPos>();
+        for (int x=-3;x<=3;x++) for (int z=-3;z<=3;z++) {
+            int d=x*x+z*z;
+            if (d>=2 && d<=15) offsets.add(new BlockPos(x,0,z));
+        }
+        PORTEE=List.copyOf(offsets);
+    }
     private AccesLave(Terrain ter,Inventaire inv,List<BlockPos> chemin) {
         this.ter=ter; this.inv=inv; marches=List.copyOf(chemin);
     }
@@ -43,8 +53,9 @@ final class AccesLave {
             if (!t.stable(q) || !marche(t,inv,q)) continue;
             var v=Vec3.atBottomCenterOf(q).add(0,1.62,0);
             boolean lave=false;
-            for (var d:Direction.Plane.HORIZONTAL) for(int n=2;n<=3;n++) {
-                var b=q.relative(d,n).below();
+            for (var offset:PORTEE) {
+                var b=q.offset(offset).below();
+                if (Math.abs(b.getX()-lac.getX())>12 || Math.abs(b.getZ()-lac.getZ())>12) continue;
                 if (!t.source(b,LAVA) || !t.libre(b.above()) || t.viserSource(v,b)==null) continue;
                 lave=true; sources.add(b.immutable());
             }
@@ -66,13 +77,13 @@ final class AccesLave {
         for (var rive:proches) for (var d:Direction.Plane.HORIZONTAL) {
             var escalier=new ArrayList<BlockPos>();
             escalier.add(rive);
-            for (int i=1;i<=22;i++) {
+            for (int i=1;i<=32;i++) {
                 var p=rive.relative(d,i).above(i);
                 if (!marche(t,inv,p)) break;
                 escalier.add(p);
                 if (!t.surface(p) || t.ignore(p)) continue;
                 double cout=i*3+t.distance(p);
-                if (cout<min) { meilleure=escalier.reversed(); min=cout; }
+                if (cout<min) { meilleure=List.copyOf(escalier.reversed()); min=cout; }
                 break;
             }
         }

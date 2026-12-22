@@ -8,6 +8,14 @@ Double-clique sur `Lancer.cmd` puis attends le menu principal de Minecraft et cl
 
 Chaque course utilise une sauvegarde `Course-<UUID>` distincte. Son journal horodaté se trouve dans `CourseLocale-Lab/Course-<UUID>.log`. Le programme ne lit pas la seed. Le dossier de jeu et les dépendances téléchargées sont exclus de Git.
 
+## Pilotage optionnel avec Codex
+
+Utilise `LancerCodex.cmd` pour autoriser jusqu'à cinq demandes par nouvelle partie avec le compte ChatGPT connecté à Codex CLI. Vérifie la connexion avec `codex login status`. Le lanceur utilise le CLI présent dans le PATH ou installé avec l'application Codex pour Windows. Version testée 0.179.0. Le mode ordinaire `Lancer.cmd` reste entièrement local pendant la partie.
+
+Le mod envoie au CLI des choix numérotés calculés dans les chunks chargés. Ils indiquent les positions relatives, le nombre de bûches, les accès secs, la proximité du minerai ou la surface plane. Le modèle sélectionne un arbre, une marche de galerie vers le fer ou un cap d'exploration. Le jeu, le combat, la fabrication et la vérification de chaque action restent gérés par Java et Baritone.
+
+Chaque demande lance une exécution éphémère de `codex exec` avec `gpt-6.3-astra` et le raisonnement `high`. Ces demandes consomment du quota Codex. Le projet ne demande aucune clé API. Gradle vérifie la connexion ChatGPT avant de démarrer Minecraft. La sortie est limitée à un indice JSON. Une liste modifiée ou un indice invalide rend le choix inutilisable. Après 540 ticks ou 35 secondes d'attente, une erreur du CLI ou un repli face à un monstre, le bot poursuit localement. Arrêter révoque aussi la requête en cours.
+
 ## Compiler et vérifier
 
 Le JDK utilisé pour les essais est OpenJDK 27.0.1.0.3 avec une cible Java 25. Sur ce PC, PowerShell peut utiliser le JDK installé par IntelliJ.
@@ -19,7 +27,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\dependances.ps1
 .\gradlew.bat runClient
 ```
 
-Le JAR est généré sous `build/libs/CourseLocale-0.4.0.jar`. Le build exécute également `verification`. Pour l'essai automatique, `.\gradlew.bat runClient -PautoCourse` déclenche le bouton au menu principal puis ferme le client après la fin de l'essai. La capture vidéo est externe au mod.
+Le JAR est généré sous `build/libs/CourseLocale-0.5.0.jar`. Le build exécute également `verification`. Pour l'essai automatique, `.\gradlew.bat runClient -PautoCourse` déclenche le bouton au menu principal puis ferme le client après la fin de l'essai. La capture vidéo est externe au mod.
 
 ## Rejouer le combat du dragon hors score
 
@@ -44,7 +52,7 @@ Le bot vise sept lingots, un silex, un briquet et deux seaux. L'un sert à conse
 
 Pour chaque coulée, il choisit un point de vue qui laissera l'eau accessible après solidification. Il dépose l'eau, verse la lave sur une case adjacente et reprend l'eau. Le compteur avance après observation de l'obsidienne, du seau d'eau et de la consommation de lave. Le briquet sert lorsque les dix positions sont remplies. Le bot attend les six blocs violets puis la dimension Nether et un point de retour.
 
-Lorsqu'une poche est couverte, le bot vérifie l'accès à pied. Il peut aussi chercher un escalier rectiligne de 22 marches maximum entre une rive exploitable et un chantier en surface. Ce parcours expérimental est limité aux blocs déjà chargés. Le test isolé décrit dans [ESSAIS.md](ESSAIS.md) accepte l'option `-Enterre` pour placer le bassin sous terre.
+Lorsqu'une poche est couverte, le bot vérifie l'accès à pied. Il peut aussi chercher un escalier rectiligne de 32 marches maximum entre une rive exploitable et un chantier en surface. Le bot évalue aussi les sources en diagonale. Ce parcours expérimental est limité aux blocs déjà chargés. Le test isolé décrit dans [ESSAIS.md](ESSAIS.md) accepte l'option `-Enterre` pour placer le bassin sous terre.
 
 ## Limites
 
@@ -52,4 +60,4 @@ Une impasse, la faim, une menace persistante, l'usure de la pioche ou l'absence 
 
 La suite expérimentale cherche des indices de forteresse, chasse les Blazes, prévoit le retour, les perles, les yeux et un arc. Deux vols distincts donnent une piste qui doit être vérifiée en découvrant les douze cadres orientés. Le combat a réussi avec un équipement fourni et un accès direct à l'End. Le contrôle de mort exige d'avoir observé le même dragon vivant, puis à zéro point de vie pendant son animation de mort. La course complète depuis une nouvelle sauvegarde sans assistance reste à valider sur une vidéo continue concordant avec le journal.
 
-Les tests unitaires utilisent un moteur de navigation simulé. Ils ne prouvent aucune progression en jeu. Voir le [bilan des essais](ESSAIS.md). Le mod n'emploie ni API OpenAI ni clé ni LLM en jeu.
+Les tests unitaires utilisent un moteur de navigation simulé. Ils ne prouvent aucune progression en jeu. Voir le [bilan des essais](ESSAIS.md).

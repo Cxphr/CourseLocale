@@ -1,3 +1,5 @@
+import java.util.concurrent.TimeUnit
+
 buildscript {
     repositories {
         maven { url = 'https://maven.fabricmc.net/' }
@@ -8,7 +10,7 @@ buildscript {
 }
 apply plugin: 'net.fabricmc.fabric-loom'
 group = 'fr.course'
-version = '0.4.0'
+version = '0.5.0'
 def baritone = file('libs/baritone-api-fabric-1.20.0.jar')
 if (!baritone.exists() || baritone.bytes.digest('SHA-256') != '49adfc063cfbfd0b6f08e9d814359807baa2d1768c0d39d6c5968268547cbca6') {
     throw new GradleException('Baritone absent ou incorrect. Exécuter dependances.ps1.')
@@ -31,8 +33,31 @@ loom {
             vmArg '-Djava.awt.headless=false'
             vmArg '-Xmx2304m'
             vmArg '-XX:ActiveProcessorCount=4'
+            if (project.hasProperty('avecCodex')) vmArg '-XX:TieredStopAtLevel=2'
             if (project.hasProperty('autoCourse')) vmArg '-Dcourse.auto=true'
-            programArgs '--width', '960', '--height', '540'
+            if (project.hasProperty('avecCodex')) {
+                def exe = System.getenv('COURSE_CODEX_EXE')
+                if (!exe || !new File(exe).isFile()) throw new GradleException('Utiliser LancerCodex.cmd')
+                vmArg "-Dcourse.codex=${exe}"
+            }
+            programArgs '--width', '800', '--height', '450'
+        }
+    }
+}
+if (project.hasProperty('avecCodex')) {
+    tasks.named('runClient') {
+        doFirst {
+            def cli = new ProcessBuilder(System.getenv('COURSE_CODEX_EXE'), 'login', 'status')
+                    .redirectErrorStream(true)
+            ['CODEX_API_KEY','OPENAI_API_KEY','CODEX_ACCESS_TOKEN','OPENAI_BASE_URL'].each { cli.environment().remove(it) }
+            def check = cli.start()
+            if (!check.waitFor(45, TimeUnit.SECONDS)) {
+                check.destroyForcibly()
+                throw new GradleException("Délai de connexion à Codex dépassé")
+            }
+            if (check.exitValue() != 0 || !check.inputStream.getText('UTF-8').readLines().any { it.trim() == 'Logged in using ChatGPT' })
+                throw new GradleException("Connexion Codex avec ChatGPT requise. Utiliser Lancer.cmd pour jouer en local.")
+            println 'Codex connecté via ChatGPT, 5 demandes maximum par monde'
         }
     }
 }

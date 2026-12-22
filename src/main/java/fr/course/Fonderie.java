@@ -32,6 +32,8 @@ final class Fonderie {
     private final List<BlockPos> mur=new ArrayList<>(), marches=new ArrayList<>();
     private int rang, attente, clic, tentatives, echecs;
     private boolean pret, allumage;
+    private int essaisFeu;
+    private final Ouverture ouverture=new Ouverture();
     private final Set<BlockPos> postes=new HashSet<>();
     private enum Etat { EAU, LAVE, REPRISE, VERIFIER }
     private Etat etat=Etat.EAU;
@@ -41,6 +43,51 @@ final class Fonderie {
     private boolean air(BlockPos p) { return ter.charge(p) && sac.mc.level.getBlockState(p).isAir(); }
     private BlockPos p(int x,int y,int z) { return site.p(x,y,z); }
     BlockPos passage() { return p(1,1,0); }
+    private boolean saut;
+    private int debutSaut, sauts;
+    private BlockPos destination;
+    void relacherSaut() {
+        if (!saut) return;
+        sac.mc.options.keyUp.setDown(false);
+        sac.mc.options.keyJump.setDown(false);
+        saut=false;
+    }
+    void entrer() {
+        if (ter.bloc(ter.pieds())==NETHER_PORTAL) {
+            if (saut) log.accept("Joueur dans le portail "+ter.pieds());
+            relacherSaut();
+            return;
+        }
+        if (saut) {
+            if (ter.t-debutSaut>22 || ter.bloc(destination)!=NETHER_PORTAL) {
+                relacherSaut(); return;
+            }
+            ter.viser(Vec3.atCenterOf(destination));
+            sac.mc.options.keyUp.setDown(true);
+            sac.mc.options.keyJump.setDown(ter.t-debutSaut<6);
+            return;
+        }
+        if (sauts>=4) throw new IllegalStateException("Entrée impossible après quatre sauts");
+        // Le seuil peut être actif avant la fin du ruissellement devant le mur.
+        if (ter.t-attente<100 && (ter.bloc(p(1,0,1))==WATER || ter.bloc(p(2,0,1))==WATER)) return;
+        // Le mur derrière le portail empêche de viser une case de l'autre côté.
+        // Baritone rejoint la marche devant le seuil. Le joueur saute ensuite.
+        for (int i=0;i<2;i++) {
+            int x=1+(sauts+i)%2;
+            var devant=p(x,0,1);
+            if (ter.ignore(devant) || danger(devant) || !ter.libre(devant.above(2))) continue;
+            if (ter.distance(devant)>0.64 || !sac.mc.player.onGround()) {
+                ter.aller(devant,null,()->ter.distance(devant)<0.64 && sac.mc.player.onGround());
+                return;
+            }
+            destination=p(x,1,0);
+            if (ter.bloc(destination)!=NETHER_PORTAL || ter.bloc(destination.below())!=OBSIDIAN) continue;
+            debutSaut=ter.t; saut=true; sauts++;
+            log.accept("Saut vers le portail "+destination);
+            return;
+        }
+        throw new IllegalStateException("Accès au seuil du portail bloqué");
+    }
     boolean actif() {
         if (!allumage) return false;
         for (int x=1;x<=2;x++) for (int y=1;y<=3;y++)
@@ -58,11 +105,14 @@ final class Fonderie {
         if (test.test(ter.oeil())) return true;
         return changerPoste(centre,rayon,test);
     }
-    private boolean changerPoste(BlockPos centre, int rayon,Predicate<Vec3> test) {
-        if (!sac.mc.player.onGround() || sac.mc.player.getDeltaMovement().horizontalDistance()>0.035) return false;
-        var but=ter.proche(centre,rayon,4,q->!q.equals(ter.pieds()) && !postes.contains(q)
+    private BlockPos posteLibre(BlockPos centre,int rayon,Predicate<Vec3> test) {
+        return ter.proche(centre,rayon,4,q->!q.equals(ter.pieds()) && !postes.contains(q)
                 && !danger(q) && test.test(Vec3.atBottomCenterOf(q).add(0,1.62,0)),
                 q->ter.distance(q)+Math.abs(q.getY()-centre.getY())*0.75);
+    }
+    private boolean changerPoste(BlockPos centre, int rayon,Predicate<Vec3> test) {
+        if (!sac.mc.player.onGround() || sac.mc.player.getDeltaMovement().horizontalDistance()>0.035) return false;
+        var but=posteLibre(centre,rayon,test);
         if (but==null || postes.size()>=12) throw new IllegalStateException("Aucun poste pour "+centre+" à l'étape "+rang+" "+etat);
         postes.add(but);
         ter.aller(but,null,()->ter.distance(but)<0.46 && sac.mc.player.onGround());
@@ -73,6 +123,11 @@ final class Fonderie {
         for (var d:Direction.Plane.HORIZONTAL) for(int i=1;i<=3;i++) {
             var b=q.relative(d,i).above();
             if (!danger(b) && ter.viserSource(Vec3.atBottomCenterOf(b).add(0,1.62,0),q)!=null) return true;
+        }
+        if (ter.bloc(q)==LAVA) for (var offset:AccesLave.PORTEE) {
+            if (offset.getX()==0 || offset.getZ()==0) continue;
+            var b=q.offset(offset).above();
+            if (!ter.ignore(b) && !danger(b) && ter.viserSource(Vec3.atBottomCenterOf(b).add(0,1.62,0),q)!=null) return true;
         }
         return false;
     }
@@ -91,8 +146,14 @@ final class Fonderie {
         }
         var q=sourceChoisie;
         if (ter.viserSource(ter.oeil(),q)==null) {
-            if (postes.size()>=3) { rebuts.add(q); sourceChoisie=null; return true; }
-            poste(q,4,v->ter.viserSource(v,q)!=null);
+            if (!sac.mc.player.onGround() || sac.mc.player.getDeltaMovement().horizontalDistance()>0.035) return true;
+            var but=postes.size()>=3?null:posteLibre(q,4,v->ter.viserSource(v,q)!=null);
+            if (but==null) {
+                log.accept("Source masquée depuis les postes essayés "+q+", autre source");
+                rebuts.add(q); sourceChoisie=null; postes.clear(); return true;
+            }
+            postes.add(but);
+            ter.aller(but,null,()->ter.distance(but)<0.35 && sac.mc.player.onGround());
             return true;
         }
         if (ter.seau(ter.viserSource(ter.oeil(),q),true)) {
@@ -368,10 +429,18 @@ final class Fonderie {
         }
         if (!pret) { gabarit(); return true; }
         if (rang<10) { couler(); return true; }
-        if (allumage) throw new IllegalStateException("Allumage non confirmé");
+        if (essaisFeu>=3) throw new IllegalStateException("Allumage non confirmé après trois essais");
+        int vides=0;
+        for (int x=1;x<=2;x++) for (int y=1;y<=3;y++)
+            if (air(p(x,y,0)) && ter.sec(p(x,y,0))) vides++;
+        if (!ouverture.seche(ter.t,vides)) {
+            if (vides<6) log.accept("Drainage du cadre, cases libres "+vides+"/6");
+            return true;
+        }
         for (var q:FORME) if (ter.bloc(p(q.x,q.y,0))!=OBSIDIAN) throw new IllegalStateException("Cadre incomplet");
         if (!poste(passage(),4,v->seuil(v)!=null) || !sac.main(Items.FLINT_AND_STEEL)) return true;
-        ter.utiliser(seuil(ter.oeil())); allumage=true; attente=ter.t+10;
+        ter.utiliser(seuil(ter.oeil())); allumage=true; essaisFeu++; attente=ter.t+60;
+        log.accept("Allumage demandé "+essaisFeu+"/3, attente du portail");
         return true;
     }
 }

@@ -81,7 +81,7 @@ public final class Course implements ClientModInitializer {
         attente = 0;
         mc.options.pauseOnLostFocus = false;
         mc.options.renderDistance().set(7);
-        mc.options.framerateLimit().set(45);
+        mc.options.framerateLimit().set(System.getProperty("course.codex")==null ? 45 : 25);
         log("Création " + monde + " SURVIVAL NORMAL structures=oui bonus=non commandes=non aléatoire");
         var reglages = new LevelSettings(monde, GameType.SURVIVAL,
                 new LevelSettings.DifficultySettings(Difficulty.NORMAL,false,false),false,WorldDataConfiguration.DEFAULT);
@@ -106,7 +106,7 @@ public final class Course implements ClientModInitializer {
         if (monde != null) {
             duree = (System.nanoTime() - debut) / 1_000_000_000L;
             if (bail == null) {
-                if (duree > 180) { fin("Chargement trop long"); return; }
+                if (duree > 300) { fin("Chargement trop long"); return; }
                 if (mc.level != null && mc.player != null && mc.gui.screen() == null && mc.player.onGround()
                         && ++attente >= 12) {
                     var e = observer();

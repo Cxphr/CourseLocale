@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$Dossier,[switch]$Enterre)
+param([Parameter(Mandatory=$true)][string]$Dossier,[switch]$Enterre,[switch]$Drainage)
 $ErrorActionPreference = 'Stop'
 $source = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if (Test-Path -LiteralPath $Dossier) {throw 'Le dossier de test doit être neuf'}
@@ -16,10 +16,16 @@ function EditerCopie([string]$rel,[string]$mot,[string]$remplacement) {
 }
 $classe='src\main\java\fr\course\Course.java'
 if ($Enterre) { EditerCopie 'src\main\java\fr\course\PortailTest.java' 'ENTERRE=false' 'ENTERRE=true' }
+if ($Drainage) {
+    # Laisser la dernière source couler avant de la reprendre pour éprouver le contrôle des six cases.
+    EditerCopie 'src\main\java\fr\course\Fonderie.java' 'if (ter.t-clic>160)' 'if (rang==9 && ter.t-clic<10) return; if (ter.t-clic>160)'
+}
 $survie='src\main\java\fr\course\Survie.java'
 EditerCopie 'build.gradle' 'CourseLocale-Lab' 'Fixture-Portail'
 EditerCopie 'build.gradle' 'course.profil=labo' 'course.profil=fixture-portail'
 EditerCopie 'build.gradle' "vmArg '-XX:ActiveProcessorCount=4'" "vmArgs '-XX:ActiveProcessorCount=3', '-XX:TieredStopAtLevel=2'"
+EditerCopie 'gradle.properties' '-Xmx1300m' '-Xmx800m -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1'
+EditerCopie 'gradle.properties' 'workers.max=3' 'workers.max=1'
 EditerCopie $classe 'renderDistance().set(7)' 'renderDistance().set(5)'
 EditerCopie $classe 'CourseLocale-Lab' 'Fixture-Portail'
 EditerCopie $classe '"labo"' '"fixture-portail"'
