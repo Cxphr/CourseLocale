@@ -47,7 +47,8 @@ final class Expedition {
         if (!atteindre(e)) return false;
         ter.annuler();
         if (ter.t<prochainCoup || mc.player.getAttackStrengthScale(0f)<0.97f) return true;
-        for (Item type:List.of(STONE_SWORD,STONE_AXE,STONE_PICKAXE,WOODEN_PICKAXE)) {
+        for (Item type:List.of(net.minecraft.world.item.Items.NETHERITE_SWORD,net.minecraft.world.item.Items.DIAMOND_SWORD,
+                net.minecraft.world.item.Items.IRON_SWORD,STONE_SWORD,STONE_AXE,STONE_PICKAXE,WOODEN_PICKAXE)) {
             if (inv.n(type)==0) continue;
             if (!inv.main(type)) return true;
             break;

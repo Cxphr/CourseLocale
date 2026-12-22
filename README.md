@@ -19,7 +19,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\dependances.ps1
 .\gradlew.bat runClient
 ```
 
-Le JAR est généré sous `build/libs/CourseLocale-0.3.0.jar`. Le build exécute également `verification`. Pour l'essai automatique, `.\gradlew.bat runClient -PautoCourse` déclenche le bouton au menu principal puis ferme le client après la fin de l'essai. La capture vidéo est externe au mod.
+Le JAR est généré sous `build/libs/CourseLocale-0.4.0.jar`. Le build exécute également `verification`. Pour l'essai automatique, `.\gradlew.bat runClient -PautoCourse` déclenche le bouton au menu principal puis ferme le client après la fin de l'essai. La capture vidéo est externe au mod.
+
+## Rejouer le combat du dragon hors score
+
+Double-clique sur `TesterDragon.cmd` une fois les dépendances et le client Fabric en cache sur le PC. Le lanceur affiche le dossier temporaire de l'essai. Il y copie le projet et démarre Minecraft automatiquement avec Gradle hors ligne. Le journal et la sauvegarde restent dans le sous-dossier `Fixture-Dragon`.
+
+Seule cette copie équipe le joueur et place un bloc de portail de l'End à ses pieds au départ. Le combat utilise le même code que le mod normal. Le bot vise les cristaux puis le dragon et peut tirer en cloche. Le client se ferme après l'essai. Le résultat dépend du terrain et des attaques du dragon.
 
 | Composant | Version |
 | --- | --- |
@@ -32,7 +38,7 @@ Le JAR est généré sous `build/libs/CourseLocale-0.3.0.jar`. Le build exécute
 
 Le script vérifie l'empreinte SHA-256 du JAR de Baritone et le build la vérifie à nouveau. Baritone reste une dépendance séparée sous licence LGPL-3.0. Le JAR de CourseLocale contient le panneau Swing. Il est lancé avec javaw.exe et communique sur les flux privés du processus, sans service réseau. Pour un profil Fabric dédié hors Gradle, le dossier de jeu doit s'appeler exactement `CourseLocale-Lab`, avec l'argument JVM `-Dcourse.profil=labo` et les trois mods CourseLocale, Fabric API et Baritone indiqués ci-dessus.
 
-## Stratégie 0.3.0
+## Construction du portail du Nether
 
 Le bot vise sept lingots, un silex, un briquet et deux seaux. L'un sert à conserver l'eau, l'autre aux dix prélèvements de lave. La recherche de ruines a été retirée. Le bot inspecte les sources dans les chunks déjà chargés, puis cherche une rive plane de 4 × 6 cases. Il lui faut 26 blocs pour le mur et les marches temporaires.
 
@@ -44,6 +50,6 @@ Lorsqu'une poche est couverte, le bot vérifie l'accès à pied. Il peut aussi c
 
 Une impasse, la faim, une menace persistante, l'usure de la pioche ou l'absence de rive exploitable peuvent interrompre la course. Le bot ne sait pas rendre praticables tous les reliefs. Les trajets de Baritone restent sans casse ni placement implicites.
 
-La suite expérimentale cherche des indices de forteresse, chasse les Blazes, prévoit le retour, les perles, les yeux et un arc. Deux vols distincts donnent une piste qui doit être vérifiée en découvrant les douze cadres orientés. Les tentatives de traversée dans l'End, de tir sur les cristaux et de combat du dragon restent à valider. Le contrôle de mort exige d'avoir observé le même dragon vivant, puis à zéro point de vie pendant son animation de mort. Seule une vidéo continue concordant avec le journal permet de valider la course complète.
+La suite expérimentale cherche des indices de forteresse, chasse les Blazes, prévoit le retour, les perles, les yeux et un arc. Deux vols distincts donnent une piste qui doit être vérifiée en découvrant les douze cadres orientés. Le combat a réussi avec un équipement fourni et un accès direct à l'End. Le contrôle de mort exige d'avoir observé le même dragon vivant, puis à zéro point de vie pendant son animation de mort. La course complète depuis une nouvelle sauvegarde sans assistance reste à valider sur une vidéo continue concordant avec le journal.
 
 Les tests unitaires utilisent un moteur de navigation simulé. Ils ne prouvent aucune progression en jeu. Voir le [bilan des essais](ESSAIS.md). Le mod n'emploie ni API OpenAI ni clé ni LLM en jeu.

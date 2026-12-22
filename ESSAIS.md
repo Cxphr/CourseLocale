@@ -1,5 +1,19 @@
 # État des essais de CourseLocale
 
+## Version 0.4.0
+
+**Essai 10, victoire en Survie normale assistée, hors score.** Monde `DRAGON-938bc60a-7d15-403a-ac64-64984e73c908`. Après une chute à l'essai 09, le bot privilégie le tir à distance et peut viser en cloche. Le test fournit un accès direct à l'End, une armure et une épée en netherite enchantées, un arc Puissance V et Infinité, des flèches, un totem, des perles, une pioche, des blocs, de l'eau et de la nourriture dont 16 pommes dorées. Le scénario ne modifie ni l'End, ni le dragon, ni les cristaux.
+
+| Tick du bot | Observation dans le journal |
+| --- | --- |
+| 860 | Dragon vivant à 200 PV, identifiant `9631dca3-1658-415e-a586-3112cce63bd4` |
+| 1950 | Dix cristaux chargés |
+| 6871 | Aucun cristal restant en vue |
+| 9218 | Dragon à 0 PV, joueur à 20 PV |
+| 9387 | Même dragon à 0 PV après 170 ticks d'animation de mort, arrêt du bot |
+
+Le serveur a annoncé « Free the End » à 00 h 10 min 36 s. Les preuves locales se trouvent dans `../Preuves-0.4/`. Voir la vidéo continue et le journal `HORS-SCORE-10-dragon`, l'extrait de 35 secondes `HORS-SCORE-final.mp4` et les lignes de confirmation `HORS-SCORE-serveur.txt`. Le trajet naturel jusqu'à l'End et le générique restent hors de cet essai.
+
 ## Version 0.3.0
 
 **Départ naturel 04** — `Course-a48d923d-1fad-43db-b56a-90685b2cff28`. Voir `04-repli.mp4` et `04-repli.log`. Les deux seaux sont confirmés aux ticks 7523 et 7533, l'épée au tick 7543 et l'eau est prélevée au tick 7894. Les bassins couverts rencontrés n'avaient pas de rive plane accessible selon les critères utilisés. Le joueur a fui un Creeper au tick 14930, attendu 45 ticks de calme puis repris le même cap et rencontré à nouveau un Creeper. Un coup d'épée contre un zombie a été tenté au tick 15538. Arrêt automatique pour immobilité au tick 15582. Depuis, la direction de recherche change après une menace et la fuite peut longer la rive. Cette dernière correction doit encore être vérifiée en partie naturelle.

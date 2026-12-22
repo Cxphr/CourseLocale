@@ -1,5 +1,6 @@
 @echo off
 setlocal
+set PSModulePath=
 cd /d "%~dp0"
 if exist "%USERPROFILE%\.jdks\openjdk-27.0.1.0.3\bin\java.exe" set "JAVA_HOME=%USERPROFILE%\.jdks\openjdk-27.0.1.0.3"
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0dependances.ps1"

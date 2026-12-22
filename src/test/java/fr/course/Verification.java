@@ -29,6 +29,16 @@ public final class Verification {
         public double heuristic(int x,int y,int z) { return 1; }
     };
     public static void main(String[] args) {
+        var fleche=Balistique.viser(30,0,3,0.05);
+        test("arc, la traînée ralentit le vol",fleche!=null && fleche.temps()>10 && fleche.temps()<11);
+        test("arc, hausse à trente blocs",fleche.hausse()>2 && fleche.hausse()<3);
+        var perle=Balistique.viser(42,9,1.5,0.03);
+        test("perle, trajectoire vers une île plus haute",perle!=null && perle.hausse()>10);
+        test("perle hors de portée",Balistique.viser(200,20,1.5,0.03)==null);
+        test("cristal en hauteur",Balistique.viser(46,38,3,0.05)!=null);
+        var cloche=Balistique.viser(46,38,3,0.05,true);
+        test("arc en cloche au-dessus du pilier",cloche!=null && cloche.temps()>55 && cloche.hausse()>60);
+        test("aucun arc au-delà de la portée",Balistique.viser(140,55,3,0.05,true)==null);
         var premier=new Relevement(0,0,10,0);
         var piste=premier.croiser(new Relevement(0,100,10,-1)).orElseThrow();
         test("intersection des yeux à 1000 blocs",Math.abs(piste.x()-1000)<0.001 && piste.z()==0);

@@ -311,7 +311,9 @@ final class Survie {
     }
     private String suite() {
         if (t>135000 || t-debutPhase>24000) return "Budget dépassé en "+phase;
-        if (mc.player.isInLava() || mc.player.getHealth()<6) return "Danger critique";
+        boolean regenerer=combatEnd!=null && mc.player.isAlive()
+                && mc.player.hasEffect(net.minecraft.world.effect.MobEffects.REGENERATION);
+        if (mc.player.isInLava() || mc.player.getHealth()<6 && !regenerer) return "Danger critique";
         if (t%100==0) log.accept(phase+" "+instantane());
         if (mc.level.dimension()==net.minecraft.world.level.Level.END) {
             if (citadelle==null || !citadelle.entreeAttendue()) return "End inattendu";
@@ -321,7 +323,7 @@ final class Survie {
                 combatEnd=new CombatEnd(terrain,inv,expedition);
             }
             if (combatEnd.mortObservee()) return "Mort du dragon observée, vidéo à vérifier";
-            if (securite() || t<reprise || terrain.avance()) return null;
+            if (combatEnd.surveiller() || terrain.avance()) return null;
             terrain.recuperation();
             phase("DRAGON");
             combatEnd.tick();
